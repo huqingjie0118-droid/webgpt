@@ -1,0 +1,481 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.el-tree * {
+  -moz-transition-property: none !important;
+  -ms-transition-property: none !important;
+  -o-transition-property: none !important;
+  -webkit-transition-property: none !important;
+  transition-property: none !important;
+  -moz-transition-delay: 0s !important;
+  -ms-transition-delay: 0s !important;
+  -o-transition-delay: 0s !important;
+  -webkit-transition-delay: 0s !important;
+  transition-delay: 0s !important;
+  -moz-transition-duration: 0s !important;
+  -ms-transition-duration: 0s !important;
+  -o-transition-duration: 0s !important;
+  -webkit-transition-duration: 0s !important;
+  transition-duration: 0s !important;
+  transition: none !important;
+  // we cannot remove transforms because it will lead to buggy behavior of tabs component
+  // -moz-transform:none!important
+  // -ms-transform:none!important
+  // -o-transform:none!important
+  // -webkit-transform:none!important
+  // transform:none!important
+  -moz-animation: none !important;
+  -ms-animation: none !important;
+  -o-animation: none !important;
+  -webkit-animation: none !important;
+  animation: none !important;
+  -moz-animation-delay: 0s !important;
+  -ms-animation-delay: 0s !important;
+  -o-animation-delay: 0s !important;
+  -webkit-animation-delay: 0s !important;
+  animation-delay: 0s !important;
+  -moz-animation-duration: 0s !important;
+  -ms-animation-duration: 0s !important;
+  -o-animation-duration: 0s !important;
+  -webkit-animation-duration: 0s !important;
+  animation-duration: 0s !important;
+  -moz-animation-iteration-count: 0 !important;
+  -ms-animation-iteration-count: 0 !important;
+  -o-animation-iteration-count: 0 !important;
+  -webkit-animation-iteration-count: 0 !important;
+  animation-iteration-count: 0 !important;
+}
+
+html,
+body {
+  min-width: 1300px;
+  height: 100%;
+  background-color: $color-background-base !important;
+}
+
+/*实例高度*/
+#app {
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', SimSun, sans-serif !important;
+  height: 100%;
+}
+
+/* 滚动槽 */
+*:not(.el-table) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    // display: none;
+  }
+
+  ::-webkit-scrollbar-track {
+    border-radius: 3px;
+    background-color: transparent;
+    //box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.08);
+  }
+
+  /* 滚动条滑块 */
+  ::-webkit-scrollbar-thumb {
+    border-radius: 5px;
+    // background-color: #d2d2d2;
+    z-index: 99999;
+    //box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
+  }
+
+  div:hover::-webkit-scrollbar-thumb {
+    border-radius: 5px;
+    z-index: 99999;
+    background-color: #d2d2d2 !important;
+    //box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* 组件包装样式 */
+.component-wrapper {
+  height: 100%;
+  /*width: 100%;*/
+  background-color: #fff;
+  padding: 16px;
+  border-radius: 4px;
+  //border: 1px solid #dadde3;
+  overflow: auto;
+  color: #303133;
+  transition: 0.3s;
+  border: 1px solid $color-border;
+  //box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.24);
+}
+
+.el-button {
+  outline: none !important;
+}
+
+//.el-input.is-disabled .el-input__inner {
+//  background-color: #fff !important;
+//  border-color: #e4e7ed;
+//  color: #606266 !important;
+//  cursor: not-allowed;
+//}
+
+.orient_page {
+  height: 48px;
+  width: 100%;
+  padding: 8px 16px;
+  background-color: #f3f5f8;
+}
+
+.orient_main {
+  height: 100%;
+  width: 100%;
+  padding: 20px 40px 0 40px;
+  background-color: #e2e6ea;
+}
+
+.orient_card_title {
+  height: 45px;
+  padding: 0 16px;
+  line-height: 45px;
+  vertical-align: middle;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  i {
+    font-size: 24px;
+    margin-right: 8px;
+  }
+
+  span {
+    color: #333333;
+    font-size: 16px;
+    font-weight: 400;
+  }
+}
+
+.orient_card_content {
+  padding: 16px;
+}
+
+.orient_page {
+  height: 48px;
+  width: 100%;
+  padding: 8px 16px;
+  background-color: #f3f5f8;
+}
+
+.dialog_content {
+  background-color: $color-white;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid $color-border;
+  overflow-y: auto;
+}
+
+.base-dialog-footer {
+  display: flex;
+  flex-direction: row-reverse;
+  padding: 8px 12px;
+
+  .el-button {
+    margin: 0 8px;
+    padding: 5px 12px;
+  }
+
+  //bottom: 0;
+  //background-color: #fff;
+  //width: 100%;
+  //height: 48px;
+  //padding: 8px 12px;
+  //
+  //::v-deep.el-button {
+  //  float: right;
+  //  margin: 0 8px;
+  //}
+}
+
+.el-tab-pane {
+  height: 100%;
+}
+
+.el-message {
+  z-index: 99999999 !important;
+}
+
+// .avue-title {
+//   p {
+//     font-weight: bold !important;
+//     font-size: 16px !important;
+//     line-height: 43px !important;
+//     color: $color-primary !important;
+//     margin: 0 !important;
+//     display: flex;
+//     align-items: center;
+//     border-bottom: 1px solid $color-border;
+
+//     &::before {
+//       content: '';
+//       width: 8px;
+//       height: 16px;
+//       background: $color-primary;
+//       margin-right: 8px;
+//     }
+//   }
+// }
+
+.avue-form {
+  padding: 16px 0;
+  background: $color-white;
+
+  td {
+    padding: 0 !important;
+  }
+}
+
+.el-dialog__wrapper .base .el-dialog__body {
+  padding: 8px 20px;
+  background: $color-background-base;
+}
+
+.el-table {
+
+  .el-table__header-wrapper,
+  .el-table__fixed-header-wrapper {
+    th {
+      word-break: break-word;
+      background-color: #f3f5f8;
+      color: #515a6e;
+      height: 46px;
+      font-size: 13px;
+    }
+  }
+
+  .el-table__body-wrapper {
+    .el-button [class*="el-icon-"]+span {
+      margin-left: 1px;
+    }
+  }
+
+
+}
+
+.el-dialog {
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+}
+
+.el-table--medium .el-table__cell {
+  padding: 0;
+}
+
+.el-table-column--selection .cell {
+  padding-right: 10px;
+}
+
+// 超出显示省略号
+.ellipsis_item {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mouse_hover {
+  &:hover {
+    cursor: pointer;
+    color: $color-primary-hover;
+  }
+}
+
+.avue-group__header.avue-group {
+  margin-bottom: 8px;
+  border: none;
+  display: block;
+  padding: 0 10px;
+
+  h1 {
+    font-weight: bold !important;
+    font-size: 16px !important;
+    line-height: 43px !important;
+    color: $color-primary !important;
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border-bottom: 1px solid $color-border;
+
+    &::before {
+      content: '';
+      width: 8px;
+      height: 16px;
+      background: $color-primary;
+      margin-right: 8px;
+    }
+  }
+}
+
+//base-dialog中base-form样式
+.base-form {
+  padding: 8px;
+  background: #fff;
+}
+
+// 甘特图样式修改
+.gantt_grid_data .gantt_row.odd:hover,
+.gantt_grid_data .gantt_row:hover,
+.gantt_grid_data .gantt_row.gantt_selected,
+.gantt_grid_data .gantt_row.odd.gantt_selected,
+.gantt_task_row.gantt_selected {
+  background: rgba(66, 142, 255, 0.1) !important;
+}
+
+.wrapper .gantt .gantt_tree_icon.iconfont2+.gantt_tree_content {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gantt_add,
+.gantt_grid_head_add {
+  background: none !important;
+  position: relative;
+  font-family: 'iconfont' !important;
+  font-size: 16px;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.gantt_add:after,
+.gantt_grid_head_add:after {
+  content: '\eb61';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 22px;
+  transform: translate(-50%, -50%);
+  color: $color-primary;
+}
+
+.gantt .gantt_grid_scale .gantt_grid_head_cell {
+  font-weight: bold !important;
+  color: $color-black !important;
+  font-family: Microsoft YaHei, sans-serif !important;
+  font-style: normal !important;
+  justify-content: flex-start !important;
+}
+
+._wangEditor_btn_sourcecode {
+  display: none;
+}
+
+.el-card {
+  border: none;
+  margin-top: 8px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+
+  //.el-card__header-left::before {
+  //  content: '';
+  //  width: 8px;
+  //  height: 16px;
+  //  background: $color-primary;
+  //  margin-right: 8px;
+  //}
+
+  .el-card__header {
+    color: $color-primary;
+    border-bottom: 1px solid $color-border;
+  }
+
+  .el-card__body {
+    padding-top: 8px;
+  }
+}
+
+.gantt_message_area.dhtmlx_message_area {
+  display: none;
+}
+
+body {
+  .gantt_task_line {
+    border-radius: 16px;
+    position: absolute;
+    box-sizing: border-box;
+    background-color: #4c94fe;
+    border: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -moz-user-select: -moz-none;
+
+    &.shityellow {
+      background-color: #c93;
+    }
+  }
+
+  .gantt_task_row.gantt_selected .gantt_task_cell {
+    border-right-color: #cdf;
+  }
+
+  .gantt_grid_column_resize_wrap .gantt_grid_column_resize {
+    background: transparent;
+  }
+
+  .gantt_grid_resize_area {
+    z-index: 10000;
+  }
+}
+
+// 定义一些常用的 css
+.w-100 {
+  width: 100%;
+}
+
+.w-50 {
+  width: 50%;
+}
+
+.h-100 {
+  height: 100%;
+}
+
+.h-50 {
+  height: 50%;
+}
+
+.mr0 {
+  margin-right: 0px;
+}
+
+.mr4 {
+  margin-right: 4px;
+}
+
+.mr8 {
+  margin-right: 8px;
+}
+
+.mr12 {
+  margin-right: 12px;
+}
+
+.mt0 {
+  margin-top: 0px;
+}
+
+.mt4 {
+  margin-top: 4px;
+}
+
+.mt8 {
+  margin-top: 8px;
+}
+
+.mt12 {
+  margin-top: 12px;
+}

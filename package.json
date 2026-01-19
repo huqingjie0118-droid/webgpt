@@ -1,0 +1,36 @@
+{
+  "name": "webgpt-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:all": "./start-all.sh",
+    "dev:user": "npm run dev --workspace @webgpt/user-app",
+    "dev:admin": "npm run dev --workspace @webgpt/admin-app",
+    "build:user": "npm run build --workspace @webgpt/user-app",
+    "build:prod:user": "npm run build:prod --workspace @webgpt/user-app",
+    "build:stage:user": "npm run build:stage --workspace @webgpt/user-app",
+    "build:admin": "npm run build --workspace @webgpt/admin-app",
+    "build:prod:admin": "npm run build:prod --workspace @webgpt/admin-app",
+    "build:stage:admin": "npm run build:stage --workspace @webgpt/admin-app"
+  },
+  "engines": {
+    "node": "24.4.0"
+  },
+  "volta": {
+    "node": "24.4.0"
+  },
+  "overrides": {
+    "@vueuse/core": "^10.11.1",
+    "@vueuse/shared": "^10.11.1",
+    "vue-demi": "^0.14.10"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1"
+  },
+  "dependencies": {
+    "vue-demi": "^0.14.10"
+  }
+}

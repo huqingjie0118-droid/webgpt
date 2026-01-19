@@ -1,0 +1,1738 @@
+{
+  "id": "2437749",
+  "name": "协同研发2.0",
+  "font_family": "iconfont",
+  "css_prefix_text": "icon_",
+  "description": "",
+  "glyphs": [
+    {
+      "icon_id": "27275672",
+      "name": "推力室",
+      "font_class": "tuilishi",
+      "unicode": "e603",
+      "unicode_decimal": 58883
+    },
+    {
+      "icon_id": "27275673",
+      "name": "总装",
+      "font_class": "zongzhuang",
+      "unicode": "e604",
+      "unicode_decimal": 58884
+    },
+    {
+      "icon_id": "27275674",
+      "name": "阀门",
+      "font_class": "famen",
+      "unicode": "e605",
+      "unicode_decimal": 58885
+    },
+    {
+      "icon_id": "27275675",
+      "name": "系统",
+      "font_class": "xitong",
+      "unicode": "e606",
+      "unicode_decimal": 58886
+    },
+    {
+      "icon_id": "27275676",
+      "name": "电控",
+      "font_class": "diankong",
+      "unicode": "e607",
+      "unicode_decimal": 58887
+    },
+    {
+      "icon_id": "27275677",
+      "name": "涡轮泵",
+      "font_class": "wolunbeng",
+      "unicode": "e608",
+      "unicode_decimal": 58888
+    },
+    {
+      "icon_id": "23887311",
+      "name": "重做",
+      "font_class": "zhongzuo-01",
+      "unicode": "e616",
+      "unicode_decimal": 58902
+    },
+    {
+      "icon_id": "22601821",
+      "name": "输入",
+      "font_class": "shuru1",
+      "unicode": "e613",
+      "unicode_decimal": 58899
+    },
+    {
+      "icon_id": "22601822",
+      "name": "输出",
+      "font_class": "shuchu1",
+      "unicode": "e614",
+      "unicode_decimal": 58900
+    },
+    {
+      "icon_id": "22601823",
+      "name": "参考",
+      "font_class": "cankao",
+      "unicode": "e615",
+      "unicode_decimal": 58901
+    },
+    {
+      "icon_id": "21431943",
+      "name": "数据中心",
+      "font_class": "shujuzhongxin",
+      "unicode": "e610",
+      "unicode_decimal": 58896
+    },
+    {
+      "icon_id": "21431806",
+      "name": "需求中心",
+      "font_class": "icon_xuqiu1",
+      "unicode": "e60e",
+      "unicode_decimal": 58894
+    },
+    {
+      "icon_id": "19764676",
+      "name": "文件_B_开",
+      "font_class": "wenjian_B_kai",
+      "unicode": "ebd5",
+      "unicode_decimal": 60373
+    },
+    {
+      "icon_id": "19764677",
+      "name": "未知_B",
+      "font_class": "weizhi_B",
+      "unicode": "ebd6",
+      "unicode_decimal": 60374
+    },
+    {
+      "icon_id": "19764678",
+      "name": "子文件_B",
+      "font_class": "ziwenjian_B",
+      "unicode": "ebd7",
+      "unicode_decimal": 60375
+    },
+    {
+      "icon_id": "19764679",
+      "name": "Exel_B",
+      "font_class": "Exel_B",
+      "unicode": "ebd8",
+      "unicode_decimal": 60376
+    },
+    {
+      "icon_id": "19764680",
+      "name": "txt_B",
+      "font_class": "txt_B",
+      "unicode": "ebd9",
+      "unicode_decimal": 60377
+    },
+    {
+      "icon_id": "19764681",
+      "name": "PPT_B",
+      "font_class": "PPT_B",
+      "unicode": "ebda",
+      "unicode_decimal": 60378
+    },
+    {
+      "icon_id": "19764682",
+      "name": "子文件_B-1",
+      "font_class": "ziwenjian_B-1",
+      "unicode": "ebdb",
+      "unicode_decimal": 60379
+    },
+    {
+      "icon_id": "19764683",
+      "name": "world_B",
+      "font_class": "world_B",
+      "unicode": "ebdc",
+      "unicode_decimal": 60380
+    },
+    {
+      "icon_id": "19765117",
+      "name": "叉",
+      "font_class": "cha",
+      "unicode": "ebdd",
+      "unicode_decimal": 60381
+    },
+    {
+      "icon_id": "19782127",
+      "name": "已完成",
+      "font_class": "yiwancheng",
+      "unicode": "ebde",
+      "unicode_decimal": 60382
+    },
+    {
+      "icon_id": "19782128",
+      "name": "已暂停",
+      "font_class": "yizanting",
+      "unicode": "ebdf",
+      "unicode_decimal": 60383
+    },
+    {
+      "icon_id": "19782130",
+      "name": "已过时",
+      "font_class": "yiguoshi",
+      "unicode": "ebe1",
+      "unicode_decimal": 60385
+    },
+    {
+      "icon_id": "19782131",
+      "name": "已跳过",
+      "font_class": "yitiaoguo",
+      "unicode": "ebe2",
+      "unicode_decimal": 60386
+    },
+    {
+      "icon_id": "19782132",
+      "name": "最新，火",
+      "font_class": "zuixinhuo",
+      "unicode": "ebe3",
+      "unicode_decimal": 60387
+    },
+    {
+      "icon_id": "19782133",
+      "name": "进行中",
+      "font_class": "jinhangzhong",
+      "unicode": "ebe4",
+      "unicode_decimal": 60388
+    },
+    {
+      "icon_id": "19782134",
+      "name": "已终止",
+      "font_class": "yizhongzhi",
+      "unicode": "ebe5",
+      "unicode_decimal": 60389
+    },
+    {
+      "icon_id": "19782135",
+      "name": "未开始",
+      "font_class": "weikaishi",
+      "unicode": "ebe6",
+      "unicode_decimal": 60390
+    },
+    {
+      "icon_id": "19782136",
+      "name": "待跟新",
+      "font_class": "daigenxin",
+      "unicode": "ebe7",
+      "unicode_decimal": 60391
+    },
+    {
+      "icon_id": "19782237",
+      "name": "已归档",
+      "font_class": "yiguidang",
+      "unicode": "ebe0",
+      "unicode_decimal": 60384
+    },
+    {
+      "icon_id": "19790665",
+      "name": "子系统入口",
+      "font_class": "zixitongrukou",
+      "unicode": "ebe8",
+      "unicode_decimal": 60392
+    },
+    {
+      "icon_id": "19797377",
+      "name": "模块收起箭头左",
+      "font_class": "mokuaishouqijiantouzuo",
+      "unicode": "ebe9",
+      "unicode_decimal": 60393
+    },
+    {
+      "icon_id": "19797378",
+      "name": "模块展开箭头右",
+      "font_class": "mokuaizhankaijiantouyou",
+      "unicode": "ebec",
+      "unicode_decimal": 60396
+    },
+    {
+      "icon_id": "19803071",
+      "name": "编辑",
+      "font_class": "bianji1",
+      "unicode": "ebed",
+      "unicode_decimal": 60397
+    },
+    {
+      "icon_id": "19808736",
+      "name": "沙漏 1",
+      "font_class": "shalou1",
+      "unicode": "eba6",
+      "unicode_decimal": 60326
+    },
+    {
+      "icon_id": "19808737",
+      "name": "配置",
+      "font_class": "peizhi",
+      "unicode": "eba9",
+      "unicode_decimal": 60329
+    },
+    {
+      "icon_id": "19808738",
+      "name": "数据研发",
+      "font_class": "shujuyanfa",
+      "unicode": "ebab",
+      "unicode_decimal": 60331
+    },
+    {
+      "icon_id": "19808739",
+      "name": "项目管理",
+      "font_class": "xiangmuguanli1",
+      "unicode": "ebac",
+      "unicode_decimal": 60332
+    },
+    {
+      "icon_id": "19811927",
+      "name": "关键字",
+      "font_class": "guanjianzi",
+      "unicode": "ebf0",
+      "unicode_decimal": 60400
+    },
+    {
+      "icon_id": "19811937",
+      "name": "知识图谱-01",
+      "font_class": "zhishitupu-01",
+      "unicode": "ebef",
+      "unicode_decimal": 60399
+    },
+    {
+      "icon_id": "19817148",
+      "name": "知识",
+      "font_class": "zhishi",
+      "unicode": "ebee",
+      "unicode_decimal": 60398
+    },
+    {
+      "icon_id": "19835177",
+      "name": "打印",
+      "font_class": "dayin",
+      "unicode": "ebf1",
+      "unicode_decimal": 60401
+    },
+    {
+      "icon_id": "19858873",
+      "name": "评价",
+      "font_class": "pingjia",
+      "unicode": "ebf2",
+      "unicode_decimal": 60402
+    },
+    {
+      "icon_id": "19868140",
+      "name": "相机",
+      "font_class": "xiangji",
+      "unicode": "ebf3",
+      "unicode_decimal": 60403
+    },
+    {
+      "icon_id": "19920912",
+      "name": "扫描图片",
+      "font_class": "saomiaotupian",
+      "unicode": "ebf4",
+      "unicode_decimal": 60404
+    },
+    {
+      "icon_id": "19920913",
+      "name": "警告",
+      "font_class": "jinggao",
+      "unicode": "ebf5",
+      "unicode_decimal": 60405
+    },
+    {
+      "icon_id": "19920914",
+      "name": "男",
+      "font_class": "nan",
+      "unicode": "ebf6",
+      "unicode_decimal": 60406
+    },
+    {
+      "icon_id": "19920915",
+      "name": "审批，章",
+      "font_class": "shenpizhang",
+      "unicode": "ebf7",
+      "unicode_decimal": 60407
+    },
+    {
+      "icon_id": "19920916",
+      "name": "链接",
+      "font_class": "lianjie",
+      "unicode": "ebf8",
+      "unicode_decimal": 60408
+    },
+    {
+      "icon_id": "19920917",
+      "name": "女",
+      "font_class": "nv",
+      "unicode": "ebf9",
+      "unicode_decimal": 60409
+    },
+    {
+      "icon_id": "19920918",
+      "name": "删除文件",
+      "font_class": "shanchuwenjian",
+      "unicode": "ebfa",
+      "unicode_decimal": 60410
+    },
+    {
+      "icon_id": "19920919",
+      "name": "加载",
+      "font_class": "jiazai",
+      "unicode": "ebfb",
+      "unicode_decimal": 60411
+    },
+    {
+      "icon_id": "19920920",
+      "name": "错误日志",
+      "font_class": "cuowurizhi",
+      "unicode": "ebfc",
+      "unicode_decimal": 60412
+    },
+    {
+      "icon_id": "19920927",
+      "name": "圆形_开始",
+      "font_class": "yuanxing_kaishi",
+      "unicode": "ebfd",
+      "unicode_decimal": 60413
+    },
+    {
+      "icon_id": "19920928",
+      "name": "圆形_关闭",
+      "font_class": "yuanxing_guanbi",
+      "unicode": "ebfe",
+      "unicode_decimal": 60414
+    },
+    {
+      "icon_id": "19920929",
+      "name": "警告",
+      "font_class": "jinggao1",
+      "unicode": "ebff",
+      "unicode_decimal": 60415
+    },
+    {
+      "icon_id": "19925184",
+      "name": "缩小",
+      "font_class": "suoxiao",
+      "unicode": "ec00",
+      "unicode_decimal": 60416
+    },
+    {
+      "icon_id": "20094366",
+      "name": "左箭头",
+      "font_class": "zuojiantou",
+      "unicode": "ec01",
+      "unicode_decimal": 60417
+    },
+    {
+      "icon_id": "20094367",
+      "name": "右箭头",
+      "font_class": "youjiantou",
+      "unicode": "ec02",
+      "unicode_decimal": 60418
+    },
+    {
+      "icon_id": "20144746",
+      "name": "显示",
+      "font_class": "dadachahua_xianshi",
+      "unicode": "ec03",
+      "unicode_decimal": 60419
+    },
+    {
+      "icon_id": "20144747",
+      "name": "隐藏",
+      "font_class": "dadachahua_yincang",
+      "unicode": "ec04",
+      "unicode_decimal": 60420
+    },
+    {
+      "icon_id": "19761749",
+      "name": "icon_柱状图",
+      "font_class": "icon_zhuzhuangtu",
+      "unicode": "eb19",
+      "unicode_decimal": 60185
+    },
+    {
+      "icon_id": "19761750",
+      "name": "电脑-95",
+      "font_class": "diannao-95",
+      "unicode": "eb1a",
+      "unicode_decimal": 60186
+    },
+    {
+      "icon_id": "19761751",
+      "name": "关联",
+      "font_class": "guanlian",
+      "unicode": "eb1b",
+      "unicode_decimal": 60187
+    },
+    {
+      "icon_id": "19761752",
+      "name": "放大窗口",
+      "font_class": "fangdachuangkou",
+      "unicode": "eb1c",
+      "unicode_decimal": 60188
+    },
+    {
+      "icon_id": "19761754",
+      "name": "必填",
+      "font_class": "bitian",
+      "unicode": "eb1e",
+      "unicode_decimal": 60190
+    },
+    {
+      "icon_id": "19761755",
+      "name": "勾",
+      "font_class": "gou",
+      "unicode": "eb1f",
+      "unicode_decimal": 60191
+    },
+    {
+      "icon_id": "19761756",
+      "name": "保存",
+      "font_class": "baocun",
+      "unicode": "eb20",
+      "unicode_decimal": 60192
+    },
+    {
+      "icon_id": "19761757",
+      "name": "编辑2",
+      "font_class": "bianji2",
+      "unicode": "eb21",
+      "unicode_decimal": 60193
+    },
+    {
+      "icon_id": "19761758",
+      "name": "更多",
+      "font_class": "gengduo",
+      "unicode": "eb22",
+      "unicode_decimal": 60194
+    },
+    {
+      "icon_id": "19761759",
+      "name": "减,树展开",
+      "font_class": "jianshuzhankai",
+      "unicode": "eb23",
+      "unicode_decimal": 60195
+    },
+    {
+      "icon_id": "19761760",
+      "name": "icon_字典",
+      "font_class": "icon_zidian",
+      "unicode": "eb24",
+      "unicode_decimal": 60196
+    },
+    {
+      "icon_id": "19761761",
+      "name": "导入",
+      "font_class": "daoru",
+      "unicode": "eb25",
+      "unicode_decimal": 60197
+    },
+    {
+      "icon_id": "19761762",
+      "name": "帮助",
+      "font_class": "bangzhu",
+      "unicode": "eb26",
+      "unicode_decimal": 60198
+    },
+    {
+      "icon_id": "19761763",
+      "name": "icon_钻石",
+      "font_class": "icon_zuanshi",
+      "unicode": "eb27",
+      "unicode_decimal": 60199
+    },
+    {
+      "icon_id": "19761764",
+      "name": "列表",
+      "font_class": "liebiao",
+      "unicode": "eb28",
+      "unicode_decimal": 60200
+    },
+    {
+      "icon_id": "19761765",
+      "name": "返回",
+      "font_class": "fanhui",
+      "unicode": "eb29",
+      "unicode_decimal": 60201
+    },
+    {
+      "icon_id": "19761766",
+      "name": "定位",
+      "font_class": "dingwei",
+      "unicode": "eb2a",
+      "unicode_decimal": 60202
+    },
+    {
+      "icon_id": "19761767",
+      "name": "草稿",
+      "font_class": "caogao",
+      "unicode": "eb2b",
+      "unicode_decimal": 60203
+    },
+    {
+      "icon_id": "19761768",
+      "name": "排序 1",
+      "font_class": "paixu1",
+      "unicode": "eb2c",
+      "unicode_decimal": 60204
+    },
+    {
+      "icon_id": "19761769",
+      "name": "加,新增",
+      "font_class": "jiaxinzeng",
+      "unicode": "eb2d",
+      "unicode_decimal": 60205
+    },
+    {
+      "icon_id": "19761770",
+      "name": "录像",
+      "font_class": "luxiang",
+      "unicode": "eb2e",
+      "unicode_decimal": 60206
+    },
+    {
+      "icon_id": "19761771",
+      "name": "办结",
+      "font_class": "banjie",
+      "unicode": "eb2f",
+      "unicode_decimal": 60207
+    },
+    {
+      "icon_id": "19761772",
+      "name": "导出",
+      "font_class": "daochu",
+      "unicode": "eb30",
+      "unicode_decimal": 60208
+    },
+    {
+      "icon_id": "19761773",
+      "name": "减,停止",
+      "font_class": "jiantingzhi",
+      "unicode": "eb31",
+      "unicode_decimal": 60209
+    },
+    {
+      "icon_id": "19761774",
+      "name": "勾,完成",
+      "font_class": "gouwancheng",
+      "unicode": "eb32",
+      "unicode_decimal": 60210
+    },
+    {
+      "icon_id": "19761775",
+      "name": "计算器",
+      "font_class": "jisuanqi",
+      "unicode": "eb33",
+      "unicode_decimal": 60211
+    },
+    {
+      "icon_id": "19761776",
+      "name": "目标，靶场 1",
+      "font_class": "mubiaobachang1",
+      "unicode": "eb34",
+      "unicode_decimal": 60212
+    },
+    {
+      "icon_id": "19761777",
+      "name": "分享",
+      "font_class": "fenxiang",
+      "unicode": "eb35",
+      "unicode_decimal": 60213
+    },
+    {
+      "icon_id": "19761778",
+      "name": "安全",
+      "font_class": "anquan",
+      "unicode": "eb36",
+      "unicode_decimal": 60214
+    },
+    {
+      "icon_id": "19761779",
+      "name": "卡片",
+      "font_class": "kapian",
+      "unicode": "eb37",
+      "unicode_decimal": 60215
+    },
+    {
+      "icon_id": "19761780",
+      "name": "编辑",
+      "font_class": "bianji",
+      "unicode": "eb38",
+      "unicode_decimal": 60216
+    },
+    {
+      "icon_id": "19761781",
+      "name": "横",
+      "font_class": "heng",
+      "unicode": "eb39",
+      "unicode_decimal": 60217
+    },
+    {
+      "icon_id": "19761782",
+      "name": "人员选择",
+      "font_class": "renyuanxuanze",
+      "unicode": "eb3a",
+      "unicode_decimal": 60218
+    },
+    {
+      "icon_id": "19761783",
+      "name": "模型",
+      "font_class": "moxing",
+      "unicode": "eb3b",
+      "unicode_decimal": 60219
+    },
+    {
+      "icon_id": "19761784",
+      "name": "人员,组织",
+      "font_class": "renyuanzuzhi",
+      "unicode": "eb3c",
+      "unicode_decimal": 60220
+    },
+    {
+      "icon_id": "19761785",
+      "name": "日历",
+      "font_class": "rili",
+      "unicode": "eb3d",
+      "unicode_decimal": 60221
+    },
+    {
+      "icon_id": "19761786",
+      "name": "new,新 1",
+      "font_class": "newxin1",
+      "unicode": "eb3e",
+      "unicode_decimal": 60222
+    },
+    {
+      "icon_id": "19761787",
+      "name": "企业",
+      "font_class": "qiye",
+      "unicode": "eb3f",
+      "unicode_decimal": 60223
+    },
+    {
+      "icon_id": "19761788",
+      "name": "喇叭，消息",
+      "font_class": "labaxiaoxi",
+      "unicode": "eb40",
+      "unicode_decimal": 60224
+    },
+    {
+      "icon_id": "19761789",
+      "name": "上传",
+      "font_class": "shangchuan",
+      "unicode": "eb41",
+      "unicode_decimal": 60225
+    },
+    {
+      "icon_id": "19761790",
+      "name": "icon_修改资料",
+      "font_class": "icon_xiugaiziliao",
+      "unicode": "eb42",
+      "unicode_decimal": 60226
+    },
+    {
+      "icon_id": "19761791",
+      "name": "爱心",
+      "font_class": "aixin",
+      "unicode": "eb43",
+      "unicode_decimal": 60227
+    },
+    {
+      "icon_id": "19761792",
+      "name": "设置",
+      "font_class": "shezhi",
+      "unicode": "eb44",
+      "unicode_decimal": 60228
+    },
+    {
+      "icon_id": "19761793",
+      "name": "日志",
+      "font_class": "rizhi",
+      "unicode": "eb45",
+      "unicode_decimal": 60229
+    },
+    {
+      "icon_id": "19761794",
+      "name": "书签",
+      "font_class": "shuqian",
+      "unicode": "eb46",
+      "unicode_decimal": 60230
+    },
+    {
+      "icon_id": "19761795",
+      "name": "沙漏",
+      "font_class": "shalou",
+      "unicode": "eb47",
+      "unicode_decimal": 60231
+    },
+    {
+      "icon_id": "19761796",
+      "name": "审批",
+      "font_class": "shenpi",
+      "unicode": "eb48",
+      "unicode_decimal": 60232
+    },
+    {
+      "icon_id": "19761797",
+      "name": "输出",
+      "font_class": "shuchu",
+      "unicode": "eb49",
+      "unicode_decimal": 60233
+    },
+    {
+      "icon_id": "19761798",
+      "name": "删除",
+      "font_class": "shanchu",
+      "unicode": "eb4a",
+      "unicode_decimal": 60234
+    },
+    {
+      "icon_id": "19761799",
+      "name": "首页",
+      "font_class": "shouye",
+      "unicode": "eb4b",
+      "unicode_decimal": 60235
+    },
+    {
+      "icon_id": "19761800",
+      "name": "输入",
+      "font_class": "shuru",
+      "unicode": "eb4c",
+      "unicode_decimal": 60236
+    },
+    {
+      "icon_id": "19761801",
+      "name": "搜索",
+      "font_class": "sousuo",
+      "unicode": "eb4d",
+      "unicode_decimal": 60237
+    },
+    {
+      "icon_id": "19761802",
+      "name": "时间",
+      "font_class": "shijian",
+      "unicode": "eb4e",
+      "unicode_decimal": 60238
+    },
+    {
+      "icon_id": "19761803",
+      "name": "缩小窗口",
+      "font_class": "suoxiaochuangkou",
+      "unicode": "eb4f",
+      "unicode_decimal": 60239
+    },
+    {
+      "icon_id": "19761804",
+      "name": "提示，版本",
+      "font_class": "tishibanben",
+      "unicode": "eb50",
+      "unicode_decimal": 60240
+    },
+    {
+      "icon_id": "19761805",
+      "name": "刷新",
+      "font_class": "shuaxin",
+      "unicode": "eb51",
+      "unicode_decimal": 60241
+    },
+    {
+      "icon_id": "19761806",
+      "name": "文档，数据表",
+      "font_class": "wendangshujubiao",
+      "unicode": "eb52",
+      "unicode_decimal": 60242
+    },
+    {
+      "icon_id": "19761807",
+      "name": "统计",
+      "font_class": "tongji",
+      "unicode": "eb53",
+      "unicode_decimal": 60243
+    },
+    {
+      "icon_id": "19761808",
+      "name": "我的、用户",
+      "font_class": "wodeyonghu",
+      "unicode": "eb54",
+      "unicode_decimal": 60244
+    },
+    {
+      "icon_id": "19761809",
+      "name": "锁,密码",
+      "font_class": "suomima",
+      "unicode": "eb55",
+      "unicode_decimal": 60245
+    },
+    {
+      "icon_id": "19761810",
+      "name": "退出",
+      "font_class": "tuichu",
+      "unicode": "eb56",
+      "unicode_decimal": 60246
+    },
+    {
+      "icon_id": "19761811",
+      "name": "托管",
+      "font_class": "tuoguan",
+      "unicode": "eb57",
+      "unicode_decimal": 60247
+    },
+    {
+      "icon_id": "19761812",
+      "name": "五角星",
+      "font_class": "wujiaoxing",
+      "unicode": "eb58",
+      "unicode_decimal": 60248
+    },
+    {
+      "icon_id": "19761813",
+      "name": "下载",
+      "font_class": "xiazai",
+      "unicode": "eb59",
+      "unicode_decimal": 60249
+    },
+    {
+      "icon_id": "19761814",
+      "name": "消息",
+      "font_class": "xiaoxi",
+      "unicode": "eb5a",
+      "unicode_decimal": 60250
+    },
+    {
+      "icon_id": "19761815",
+      "name": "已办",
+      "font_class": "yiban",
+      "unicode": "eb5b",
+      "unicode_decimal": 60251
+    },
+    {
+      "icon_id": "19761816",
+      "name": "中对齐",
+      "font_class": "zhongduiqi",
+      "unicode": "eb5c",
+      "unicode_decimal": 60252
+    },
+    {
+      "icon_id": "19761817",
+      "name": "新增,树收起",
+      "font_class": "xinzengshushouqi",
+      "unicode": "eb5d",
+      "unicode_decimal": 60253
+    },
+    {
+      "icon_id": "19761818",
+      "name": "左对齐",
+      "font_class": "zuoduiqi",
+      "unicode": "eb5e",
+      "unicode_decimal": 60254
+    },
+    {
+      "icon_id": "19761819",
+      "name": "右对齐",
+      "font_class": "youduiqi",
+      "unicode": "eb5f",
+      "unicode_decimal": 60255
+    },
+    {
+      "icon_id": "19761820",
+      "name": "预警",
+      "font_class": "yujing",
+      "unicode": "eb60",
+      "unicode_decimal": 60256
+    },
+    {
+      "icon_id": "19761821",
+      "name": "新增",
+      "font_class": "xinzeng",
+      "unicode": "eb61",
+      "unicode_decimal": 60257
+    },
+    {
+      "icon_id": "19761822",
+      "name": "延期 1",
+      "font_class": "yanqi1",
+      "unicode": "eb62",
+      "unicode_decimal": 60258
+    },
+    {
+      "icon_id": "19761823",
+      "name": "icon_变更，切换",
+      "font_class": "icon_biangengqiehuan",
+      "unicode": "eb63",
+      "unicode_decimal": 60259
+    },
+    {
+      "icon_id": "19761824",
+      "name": "icon_查看，眼睛",
+      "font_class": "icon_chakanyanjing",
+      "unicode": "eb64",
+      "unicode_decimal": 60260
+    },
+    {
+      "icon_id": "19761825",
+      "name": "组织",
+      "font_class": "zuzhi",
+      "unicode": "eb65",
+      "unicode_decimal": 60261
+    },
+    {
+      "icon_id": "19761826",
+      "name": "_放大镜,明细 1",
+      "font_class": "_fangdajingmingxi1",
+      "unicode": "eb66",
+      "unicode_decimal": 60262
+    },
+    {
+      "icon_id": "19761827",
+      "name": "CPU，电脑",
+      "font_class": "CPUdiannao",
+      "unicode": "eb67",
+      "unicode_decimal": 60263
+    },
+    {
+      "icon_id": "19761828",
+      "name": "icon_管理",
+      "font_class": "icon_guanli",
+      "unicode": "eb68",
+      "unicode_decimal": 60264
+    },
+    {
+      "icon_id": "19761829",
+      "name": "icon_电脑",
+      "font_class": "icon_diannao",
+      "unicode": "eb69",
+      "unicode_decimal": 60265
+    },
+    {
+      "icon_id": "19761830",
+      "name": "icon_岗位，身份证 1",
+      "font_class": "icon_gangweishenfenzheng1",
+      "unicode": "eb6a",
+      "unicode_decimal": 60266
+    },
+    {
+      "icon_id": "19761831",
+      "name": "icon_螺旋桨，风扇",
+      "font_class": "icon_luoxuanjiangfengshan",
+      "unicode": "eb6b",
+      "unicode_decimal": 60267
+    },
+    {
+      "icon_id": "19761832",
+      "name": "icon_旗子,里程碑",
+      "font_class": "icon_qizilichengbei",
+      "unicode": "eb6c",
+      "unicode_decimal": 60268
+    },
+    {
+      "icon_id": "19761833",
+      "name": "icon_漏斗,筛选 1",
+      "font_class": "icon_loudoushaixuan1",
+      "unicode": "eb6d",
+      "unicode_decimal": 60269
+    },
+    {
+      "icon_id": "19761834",
+      "name": "icon_阶段",
+      "font_class": "icon_jieduan",
+      "unicode": "eb6e",
+      "unicode_decimal": 60270
+    },
+    {
+      "icon_id": "19761835",
+      "name": "icon_权限",
+      "font_class": "icon_quanxian",
+      "unicode": "eb6f",
+      "unicode_decimal": 60271
+    },
+    {
+      "icon_id": "19761836",
+      "name": "icon_分享-74",
+      "font_class": "icon_fenxiang-74",
+      "unicode": "eb70",
+      "unicode_decimal": 60272
+    },
+    {
+      "icon_id": "19761837",
+      "name": "icon_模板 1",
+      "font_class": "icon_moban1",
+      "unicode": "eb71",
+      "unicode_decimal": 60273
+    },
+    {
+      "icon_id": "19761838",
+      "name": "icon_团队",
+      "font_class": "icon_tuandui",
+      "unicode": "eb72",
+      "unicode_decimal": 60274
+    },
+    {
+      "icon_id": "19761839",
+      "name": "icon_火箭",
+      "font_class": "icon_huojian",
+      "unicode": "eb73",
+      "unicode_decimal": 60275
+    },
+    {
+      "icon_id": "19761840",
+      "name": "icon_坦克",
+      "font_class": "icon_tanke",
+      "unicode": "eb74",
+      "unicode_decimal": 60276
+    },
+    {
+      "icon_id": "19761841",
+      "name": "icon_太阳能",
+      "font_class": "icon_taiyangneng",
+      "unicode": "eb75",
+      "unicode_decimal": 60277
+    },
+    {
+      "icon_id": "19761865",
+      "name": "入",
+      "font_class": "ru",
+      "unicode": "eb76",
+      "unicode_decimal": 60278
+    },
+    {
+      "icon_id": "19761866",
+      "name": "出",
+      "font_class": "chu",
+      "unicode": "eb77",
+      "unicode_decimal": 60279
+    },
+    {
+      "icon_id": "19761930",
+      "name": "帮助,问号",
+      "font_class": "bangzhuwenhao",
+      "unicode": "eb78",
+      "unicode_decimal": 60280
+    },
+    {
+      "icon_id": "19761931",
+      "name": "绑定",
+      "font_class": "bangding",
+      "unicode": "eb79",
+      "unicode_decimal": 60281
+    },
+    {
+      "icon_id": "19761932",
+      "name": "标签，书签",
+      "font_class": "biaoqianshuqian",
+      "unicode": "eb7a",
+      "unicode_decimal": 60282
+    },
+    {
+      "icon_id": "19761933",
+      "name": "布局",
+      "font_class": "buju",
+      "unicode": "eb7b",
+      "unicode_decimal": 60283
+    },
+    {
+      "icon_id": "19761934",
+      "name": "保存",
+      "font_class": "baocun1",
+      "unicode": "eb7c",
+      "unicode_decimal": 60284
+    },
+    {
+      "icon_id": "19761935",
+      "name": "播放，开始",
+      "font_class": "bofangkaishi",
+      "unicode": "eb7d",
+      "unicode_decimal": 60285
+    },
+    {
+      "icon_id": "19761936",
+      "name": "导入",
+      "font_class": "daoru1",
+      "unicode": "eb7e",
+      "unicode_decimal": 60286
+    },
+    {
+      "icon_id": "19761937",
+      "name": "返回",
+      "font_class": "fanhui1",
+      "unicode": "eb7f",
+      "unicode_decimal": 60287
+    },
+    {
+      "icon_id": "19761938",
+      "name": "飞机，发布",
+      "font_class": "feijifabu",
+      "unicode": "eb80",
+      "unicode_decimal": 60288
+    },
+    {
+      "icon_id": "19761939",
+      "name": "分解",
+      "font_class": "fenjie",
+      "unicode": "eb81",
+      "unicode_decimal": 60289
+    },
+    {
+      "icon_id": "19761940",
+      "name": "复盘",
+      "font_class": "fupan",
+      "unicode": "eb82",
+      "unicode_decimal": 60290
+    },
+    {
+      "icon_id": "19761941",
+      "name": "工作，整理",
+      "font_class": "gongzuozhengli",
+      "unicode": "eb83",
+      "unicode_decimal": 60291
+    },
+    {
+      "icon_id": "19761942",
+      "name": "盒子，特征",
+      "font_class": "hezitezheng",
+      "unicode": "eb84",
+      "unicode_decimal": 60292
+    },
+    {
+      "icon_id": "19761943",
+      "name": "更新",
+      "font_class": "gengxin",
+      "unicode": "eb85",
+      "unicode_decimal": 60293
+    },
+    {
+      "icon_id": "19761944",
+      "name": "居中对齐",
+      "font_class": "juzhongduiqi",
+      "unicode": "eb86",
+      "unicode_decimal": 60294
+    },
+    {
+      "icon_id": "19761945",
+      "name": "进度报告",
+      "font_class": "jindubaogao",
+      "unicode": "eb87",
+      "unicode_decimal": 60295
+    },
+    {
+      "icon_id": "19761946",
+      "name": "模板保存",
+      "font_class": "mobanbaocun",
+      "unicode": "eb88",
+      "unicode_decimal": 60296
+    },
+    {
+      "icon_id": "19761947",
+      "name": "切换",
+      "font_class": "qiehuan",
+      "unicode": "eb89",
+      "unicode_decimal": 60297
+    },
+    {
+      "icon_id": "19761948",
+      "name": "日历",
+      "font_class": "rili1",
+      "unicode": "eb8a",
+      "unicode_decimal": 60298
+    },
+    {
+      "icon_id": "19761949",
+      "name": "全部",
+      "font_class": "quanbu",
+      "unicode": "eb8b",
+      "unicode_decimal": 60299
+    },
+    {
+      "icon_id": "19761950",
+      "name": "删除",
+      "font_class": "shanchu1",
+      "unicode": "eb8c",
+      "unicode_decimal": 60300
+    },
+    {
+      "icon_id": "19761951",
+      "name": "设计保存",
+      "font_class": "shejibaocun",
+      "unicode": "eb8d",
+      "unicode_decimal": 60301
+    },
+    {
+      "icon_id": "19761952",
+      "name": "设计",
+      "font_class": "sheji",
+      "unicode": "eb8e",
+      "unicode_decimal": 60302
+    },
+    {
+      "icon_id": "19761953",
+      "name": "设置",
+      "font_class": "shezhi1",
+      "unicode": "eb8f",
+      "unicode_decimal": 60303
+    },
+    {
+      "icon_id": "19761954",
+      "name": "首页",
+      "font_class": "shouye1",
+      "unicode": "eb90",
+      "unicode_decimal": 60304
+    },
+    {
+      "icon_id": "19761955",
+      "name": "时间",
+      "font_class": "shijian1",
+      "unicode": "eb91",
+      "unicode_decimal": 60305
+    },
+    {
+      "icon_id": "19761956",
+      "name": "提示",
+      "font_class": "tishi",
+      "unicode": "eb92",
+      "unicode_decimal": 60306
+    },
+    {
+      "icon_id": "19761957",
+      "name": "刷新",
+      "font_class": "shuaxin1",
+      "unicode": "eb93",
+      "unicode_decimal": 60307
+    },
+    {
+      "icon_id": "19761958",
+      "name": "跳过",
+      "font_class": "tiaoguo",
+      "unicode": "eb94",
+      "unicode_decimal": 60308
+    },
+    {
+      "icon_id": "19761959",
+      "name": "书，知识",
+      "font_class": "shuzhishi",
+      "unicode": "eb95",
+      "unicode_decimal": 60309
+    },
+    {
+      "icon_id": "19761960",
+      "name": "申请",
+      "font_class": "shenqing",
+      "unicode": "eb96",
+      "unicode_decimal": 60310
+    },
+    {
+      "icon_id": "19761961",
+      "name": "我的",
+      "font_class": "wode",
+      "unicode": "eb97",
+      "unicode_decimal": 60311
+    },
+    {
+      "icon_id": "19761962",
+      "name": "统计",
+      "font_class": "tongji1",
+      "unicode": "eb98",
+      "unicode_decimal": 60312
+    },
+    {
+      "icon_id": "19761963",
+      "name": "五角星",
+      "font_class": "wujiaoxing1",
+      "unicode": "eb99",
+      "unicode_decimal": 60313
+    },
+    {
+      "icon_id": "19761964",
+      "name": "新增 1",
+      "font_class": "xinzeng1",
+      "unicode": "eb9a",
+      "unicode_decimal": 60314
+    },
+    {
+      "icon_id": "19761965",
+      "name": "眼睛，预览",
+      "font_class": "yanjingyulan",
+      "unicode": "eb9b",
+      "unicode_decimal": 60315
+    },
+    {
+      "icon_id": "19761966",
+      "name": "_任务 1",
+      "font_class": "_renwu1",
+      "unicode": "eb9c",
+      "unicode_decimal": 60316
+    },
+    {
+      "icon_id": "19761967",
+      "name": "icon_错误",
+      "font_class": "icon_cuowu",
+      "unicode": "eb9d",
+      "unicode_decimal": 60317
+    },
+    {
+      "icon_id": "19761968",
+      "name": "icon_旗子,里程碑",
+      "font_class": "icon_qizilichengbei1",
+      "unicode": "eb9e",
+      "unicode_decimal": 60318
+    },
+    {
+      "icon_id": "19761969",
+      "name": "icon_阶段",
+      "font_class": "icon_jieduan1",
+      "unicode": "eb9f",
+      "unicode_decimal": 60319
+    },
+    {
+      "icon_id": "19761970",
+      "name": "icon_钻石",
+      "font_class": "icon_zuanshi1",
+      "unicode": "eba0",
+      "unicode_decimal": 60320
+    },
+    {
+      "icon_id": "19761972",
+      "name": "知识绑定",
+      "font_class": "zhishibangding",
+      "unicode": "eba1",
+      "unicode_decimal": 60321
+    },
+    {
+      "icon_id": "19761973",
+      "name": "映射",
+      "font_class": "yingshe",
+      "unicode": "eba2",
+      "unicode_decimal": 60322
+    },
+    {
+      "icon_id": "19761974",
+      "name": "爱心",
+      "font_class": "aixin1",
+      "unicode": "eba3",
+      "unicode_decimal": 60323
+    },
+    {
+      "icon_id": "19761975",
+      "name": "icon_成功",
+      "font_class": "icon_chenggong",
+      "unicode": "eba4",
+      "unicode_decimal": 60324
+    },
+    {
+      "icon_id": "19762081",
+      "name": "快速入口",
+      "font_class": "kuaisurukou",
+      "unicode": "eba5",
+      "unicode_decimal": 60325
+    },
+    {
+      "icon_id": "19762083",
+      "name": "流程",
+      "font_class": "liucheng",
+      "unicode": "eba7",
+      "unicode_decimal": 60327
+    },
+    {
+      "icon_id": "19762084",
+      "name": "时间，待办",
+      "font_class": "shijiandaiban",
+      "unicode": "eba8",
+      "unicode_decimal": 60328
+    },
+    {
+      "icon_id": "19762086",
+      "name": "推荐",
+      "font_class": "tuijian",
+      "unicode": "ebaa",
+      "unicode_decimal": 60330
+    },
+    {
+      "icon_id": "19762089",
+      "name": "我的，个人中心",
+      "font_class": "wodegerenzhongxin",
+      "unicode": "ebad",
+      "unicode_decimal": 60333
+    },
+    {
+      "icon_id": "19762090",
+      "name": "NEW,新",
+      "font_class": "NEWxin",
+      "unicode": "ebae",
+      "unicode_decimal": 60334
+    },
+    {
+      "icon_id": "19762091",
+      "name": "发动机",
+      "font_class": "fadongji",
+      "unicode": "ebaf",
+      "unicode_decimal": 60335
+    },
+    {
+      "icon_id": "19762092",
+      "name": "项目管理",
+      "font_class": "xiangmuguanli",
+      "unicode": "ebb0",
+      "unicode_decimal": 60336
+    },
+    {
+      "icon_id": "19762093",
+      "name": "火",
+      "font_class": "huo",
+      "unicode": "ebb1",
+      "unicode_decimal": 60337
+    },
+    {
+      "icon_id": "19762094",
+      "name": "放大",
+      "font_class": "fangda",
+      "unicode": "ebb2",
+      "unicode_decimal": 60338
+    },
+    {
+      "icon_id": "19762124",
+      "name": "下_双",
+      "font_class": "xia_shuang",
+      "unicode": "ebb3",
+      "unicode_decimal": 60339
+    },
+    {
+      "icon_id": "19762125",
+      "name": "右_圈+单+实",
+      "font_class": "you_quandanshi",
+      "unicode": "ebb4",
+      "unicode_decimal": 60340
+    },
+    {
+      "icon_id": "19762126",
+      "name": "右_单",
+      "font_class": "you_dan",
+      "unicode": "ebb5",
+      "unicode_decimal": 60341
+    },
+    {
+      "icon_id": "19762127",
+      "name": "右_圈+单",
+      "font_class": "you_quandan",
+      "unicode": "ebb6",
+      "unicode_decimal": 60342
+    },
+    {
+      "icon_id": "19762128",
+      "name": "右_单+横",
+      "font_class": "you_danheng",
+      "unicode": "ebb7",
+      "unicode_decimal": 60343
+    },
+    {
+      "icon_id": "19762134",
+      "name": "左_圈+单",
+      "font_class": "zuo_quandan",
+      "unicode": "ebb8",
+      "unicode_decimal": 60344
+    },
+    {
+      "icon_id": "19762135",
+      "name": "右_实",
+      "font_class": "you_shi",
+      "unicode": "ebb9",
+      "unicode_decimal": 60345
+    },
+    {
+      "icon_id": "19762136",
+      "name": "左_单+横",
+      "font_class": "zuo_danheng",
+      "unicode": "ebba",
+      "unicode_decimal": 60346
+    },
+    {
+      "icon_id": "19762137",
+      "name": "展开_短箭头",
+      "font_class": "zhankai_duanjiantou",
+      "unicode": "ebbb",
+      "unicode_decimal": 60347
+    },
+    {
+      "icon_id": "19762138",
+      "name": "左_单",
+      "font_class": "zuo_dan",
+      "unicode": "ebbc",
+      "unicode_decimal": 60348
+    },
+    {
+      "icon_id": "19762139",
+      "name": "右_实+横",
+      "font_class": "you_shiheng",
+      "unicode": "ebbd",
+      "unicode_decimal": 60349
+    },
+    {
+      "icon_id": "19762140",
+      "name": "右_双",
+      "font_class": "you_shuang",
+      "unicode": "ebbe",
+      "unicode_decimal": 60350
+    },
+    {
+      "icon_id": "19762141",
+      "name": "展开_长箭头",
+      "font_class": "zhankai_changjiantou",
+      "unicode": "ebbf",
+      "unicode_decimal": 60351
+    },
+    {
+      "icon_id": "19762142",
+      "name": "左_实",
+      "font_class": "zuo_shi",
+      "unicode": "ebc0",
+      "unicode_decimal": 60352
+    },
+    {
+      "icon_id": "19762143",
+      "name": "左_实+横",
+      "font_class": "zuo_shiheng",
+      "unicode": "ebc1",
+      "unicode_decimal": 60353
+    },
+    {
+      "icon_id": "19762144",
+      "name": "左_双",
+      "font_class": "zuo_shuang",
+      "unicode": "ebc2",
+      "unicode_decimal": 60354
+    },
+    {
+      "icon_id": "19762145",
+      "name": "上_单",
+      "font_class": "shang_dan",
+      "unicode": "ebc3",
+      "unicode_decimal": 60355
+    },
+    {
+      "icon_id": "19762146",
+      "name": "上_单+横",
+      "font_class": "shang_danheng",
+      "unicode": "ebc4",
+      "unicode_decimal": 60356
+    },
+    {
+      "icon_id": "19762147",
+      "name": "左_圈+单+实",
+      "font_class": "zuo_quandanshi",
+      "unicode": "ebc5",
+      "unicode_decimal": 60357
+    },
+    {
+      "icon_id": "19762148",
+      "name": "上下_实",
+      "font_class": "shangxia_shi",
+      "unicode": "ebc6",
+      "unicode_decimal": 60358
+    },
+    {
+      "icon_id": "19762149",
+      "name": "上_实",
+      "font_class": "shang_shi",
+      "unicode": "ebc7",
+      "unicode_decimal": 60359
+    },
+    {
+      "icon_id": "19762150",
+      "name": "上_圈+单",
+      "font_class": "shang_quandan",
+      "unicode": "ebc8",
+      "unicode_decimal": 60360
+    },
+    {
+      "icon_id": "19762151",
+      "name": "上_圈+单+实",
+      "font_class": "shang_quandanshi",
+      "unicode": "ebc9",
+      "unicode_decimal": 60361
+    },
+    {
+      "icon_id": "19762152",
+      "name": "上_双",
+      "font_class": "shang_shuang",
+      "unicode": "ebca",
+      "unicode_decimal": 60362
+    },
+    {
+      "icon_id": "19762153",
+      "name": "上_实+横",
+      "font_class": "shang_shiheng",
+      "unicode": "ebcb",
+      "unicode_decimal": 60363
+    },
+    {
+      "icon_id": "19762154",
+      "name": "下_单",
+      "font_class": "xia_dan",
+      "unicode": "ebcc",
+      "unicode_decimal": 60364
+    },
+    {
+      "icon_id": "19762155",
+      "name": "收起_长箭头",
+      "font_class": "shouqi_changjiantou",
+      "unicode": "ebcd",
+      "unicode_decimal": 60365
+    },
+    {
+      "icon_id": "19762156",
+      "name": "收起_短箭头",
+      "font_class": "shouqi_duanjiantou",
+      "unicode": "ebce",
+      "unicode_decimal": 60366
+    },
+    {
+      "icon_id": "19762157",
+      "name": "下_单+横",
+      "font_class": "xia_danheng",
+      "unicode": "ebcf",
+      "unicode_decimal": 60367
+    },
+    {
+      "icon_id": "19762158",
+      "name": "下_圈+单",
+      "font_class": "xia_quandan",
+      "unicode": "ebd0",
+      "unicode_decimal": 60368
+    },
+    {
+      "icon_id": "19762159",
+      "name": "下_实",
+      "font_class": "xia_shi",
+      "unicode": "ebd1",
+      "unicode_decimal": 60369
+    },
+    {
+      "icon_id": "19762160",
+      "name": "下_实+横",
+      "font_class": "xia_shiheng",
+      "unicode": "ebd2",
+      "unicode_decimal": 60370
+    },
+    {
+      "icon_id": "19762161",
+      "name": "下_圈+单+实",
+      "font_class": "xia_quandanshi",
+      "unicode": "ebd3",
+      "unicode_decimal": 60371
+    },
+    {
+      "icon_id": "19764231",
+      "name": "最大化窗口",
+      "font_class": "zuidahuachuangkou",
+      "unicode": "ebea",
+      "unicode_decimal": 60394
+    },
+    {
+      "icon_id": "19764240",
+      "name": "缩小窗口",
+      "font_class": "suoxiaochuangkou1",
+      "unicode": "ebeb",
+      "unicode_decimal": 60395
+    },
+    {
+      "icon_id": "19764675",
+      "name": "文件_B_合",
+      "font_class": "wenjian_B_he",
+      "unicode": "ebd4",
+      "unicode_decimal": 60372
+    }
+  ]
+}

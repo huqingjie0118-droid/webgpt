@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试动态表单渲染</title>
+    <script src="https://unpkg.com/vue@2.6.14/dist/vue.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/element-ui@2.15.6/lib/theme-chalk/index.css">
+    <script src="https://unpkg.com/element-ui@2.15.6/lib/index.js"></script>
+</head>
+<body>
+    <div id="app" style="padding: 20px;">
+        <h1>测试动态表单渲染</h1>
+        
+        <div v-if="appParameters && appParameters.user_input_form && appParameters.user_input_form.length > 0">
+            <div>
+                <h3>表单字段数量: {{ appParameters.user_input_form.length }}</h3>
+            </div>
+            
+            <div v-for="(fieldConfig, index) in appParameters.user_input_form" :key="index" style="margin-bottom: 20px; padding: 10px; border: 1px solid #eee;">
+                <div v-if="fieldConfig.type === 'text-input'">
+                    <label>{{ fieldConfig.label }}
+                        <span v-if="fieldConfig.required" style="color: red;">*</span>
+                    </label>
+                    <el-input
+                        v-model="inputFormData[fieldConfig.variable]"
+                        :placeholder="fieldConfig.default || '请输入' + fieldConfig.label"
+                        :maxlength="fieldConfig.max_length"
+                        size="small"
+                    />
+                    <div style="font-size: 12px; color: #999; margin-top: 5px;">
+                        变量名: {{ fieldConfig.variable }}, 类型: {{ fieldConfig.type }}
+                    </div>
+                </div>
+                
+                <div v-else-if="fieldConfig.type === 'paragraph'">
+                    <label>{{ fieldConfig.label }}
+                        <span v-if="fieldConfig.required" style="color: red;">*</span>
+                    </label>
+                    <el-input
+                        v-model="inputFormData[fieldConfig.variable]"
+                        type="textarea"
+                        :placeholder="fieldConfig.default || '请输入' + fieldConfig.label"
+                        :rows="2"
+                        :maxlength="fieldConfig.max_length"
+                        size="small"
+                    />
+                    <div style="font-size: 12px; color: #999; margin-top: 5px;">
+                        变量名: {{ fieldConfig.variable }}, 类型: {{ fieldConfig.type }}
+                    </div>
+                </div>
+                
+                <div v-else>
+                    <p>未支持的字段类型: {{ fieldConfig.type }}</p>
+                </div>
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <h4>表单数据:</h4>
+                <pre>{{ JSON.stringify(inputFormData, null, 2) }}</pre>
+            </div>
+        </div>
+        
+        <div v-else>
+            <p>没有找到表单配置或表单字段为空</p>
+        </div>
+    </div>
+
+    <script>
+        // 模拟修复后的 IUserInputFormItemValueBase 类
+        class IUserInputFormItemValueBase {
+          constructor(data = {}) {
+            // 处理嵌套在控件类型键下的配置对象
+            let config = data;
+            if (typeof data === 'object' && data !== null && Object.keys(data).length > 0) {
+              // 获取第一个键的值作为配置对象
+              const keys = Object.keys(data);
+              if (keys.length > 0) {
+                config = data[keys[0]];
+              }
+            }
+            
+            this.default = config.default || '';
+            this.label = config.label || '';
+            this.required = config.required || false;
+            this.hide = config.hide || false;
+            this.variable = config.variable || '';
+            this.options = config.options || [];
+            this.max_length = config.max_length || 0;
+            this.type = config.type || '';
+            this.allowed_file_types = config.allowed_file_types || [];
+          }
+        }
+
+        // 模拟从 getAppParameters 接口返回的数据
+        const mockResponse = {
+          "opening_statement": "",
+          "suggested_questions": [],
+          "suggested_questions_after_answer": {
+              "enabled": false
+          },
+          "speech_to_text": {
+              "enabled": false
+          },
+          "text_to_speech": {
+              "enabled": false,
+              "voice": "",
+              "language": ""
+          },
+          "retriever_resource": {
+              "enabled": true
+          },
+          "annotation_reply": {
+              "enabled": false
+          },
+          "more_like_this": {
+              "enabled": false
+          },
+          "user_input_form": [
+              {
+                  "text-input": {
+                      "variable": "pdt",
+                      "label": "判断题数量",
+                      "type": "text-input",
+                      "max_length": 48,
+                      "required": false,
+                      "options": []
+                  }
+              },
+              {
+                  "text-input": {
+                      "variable": "tkt",
+                      "label": "填空题数量",
+                      "type": "text-input",
+                      "max_length": 48,
+                      "required": false,
+                      "options": []
+                  }
+              },
+              {
+                  "text-input": {
+                      "variable": "xzt",
+                      "label": "选择题数量",
+                      "type": "text-input",
+                      "max_length": 48,
+                      "required": false,
+                      "options": []
+                  }
+              }
+          ],
+          "sensitive_word_avoidance": {
+              "enabled": false
+          },
+          "file_upload": {
+              "image": {
+                  "enabled": false,
+                  "number_limits": 3,
+                  "transfer_methods": [
+                      "local_file",
+                      "remote_url"
+                  ]
+              },
+              "enabled": true,
+              "allowed_file_types": [
+                  "document"
+              ],
+              "allowed_file_extensions": [
+                  ".JPG",
+                  ".JPEG",
+                  ".PNG",
+                  ".GIF",
+                  ".WEBP",
+                  ".SVG"
+              ],
+              "allowed_file_upload_methods": [
+                  "remote_url",
+                  "local_file"
+              ],
+              "number_limits": 3,
+              "fileUploadConfig": {
+                  "file_size_limit": 1500,
+                  "batch_count_limit": 50,
+                  "image_file_size_limit": 10,
+                  "video_file_size_limit": 100,
+                  "audio_file_size_limit": 50,
+                  "workflow_file_upload_limit": 10
+              }
+          },
+          "system_parameters": {
+              "image_file_size_limit": 10,
+              "video_file_size_limit": 100,
+              "audio_file_size_limit": 50,
+              "file_size_limit": 1500,
+              "workflow_file_upload_limit": 10
+          }
+        };
+
+        // 处理模拟数据
+        const processedUserInputForm = (mockResponse.user_input_form || []).map(item => new IUserInputFormItemValueBase(item));
+
+        new Vue({
+            el: '#app',
+            data: {
+                appParameters: {
+                    user_input_form: processedUserInputForm
+                },
+                inputFormData: {}
+            },
+            mounted() {
+                // 初始化表单数据
+                if (this.appParameters.user_input_form && Array.isArray(this.appParameters.user_input_form)) {
+                    this.inputFormData = {};
+                    this.appParameters.user_input_form.forEach(fieldConfig => {
+                        if (fieldConfig.type === 'text-input' || fieldConfig.type === 'paragraph') {
+                            this.$set(this.inputFormData, fieldConfig.variable, fieldConfig.default || '');
+                        } else if (fieldConfig.type === 'select') {
+                            this.$set(this.inputFormData, fieldConfig.variable, fieldConfig.default || '');
+                        } else if (fieldConfig.type === 'number') {
+                            this.$set(this.inputFormData, fieldConfig.variable, fieldConfig.default || 0);
+                        }
+                    });
+                }
+            }
+        });
+    </script>
+</body>
+</html>

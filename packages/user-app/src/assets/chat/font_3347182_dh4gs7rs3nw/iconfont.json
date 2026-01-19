@@ -1,0 +1,16 @@
+{
+  "id": "3347182",
+  "name": "ni",
+  "font_family": "iconfont",
+  "css_prefix_text": "icon-",
+  "description": "",
+  "glyphs": [
+    {
+      "icon_id": "8622859",
+      "name": "lianjie",
+      "font_class": "lianjie",
+      "unicode": "e614",
+      "unicode_decimal": 58900
+    }
+  ]
+}

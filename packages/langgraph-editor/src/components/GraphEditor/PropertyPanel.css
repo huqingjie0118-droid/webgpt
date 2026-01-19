@@ -1,0 +1,17 @@
+.property-panel {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.property-panel .ant-form-item {
+  margin-bottom: 16px;
+}
+
+.property-panel .ant-form-item-label {
+  padding-bottom: 4px;
+}
+
+.property-panel .ant-form-item-label > label {
+  font-weight: 500;
+  font-size: 13px;
+}

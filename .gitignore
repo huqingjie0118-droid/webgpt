@@ -1,0 +1,5 @@
+node_modules/*
+packages/admin-app/dist/*
+packages/admin-app/node_modules/*
+packages/user-app/dist/*
+packages/user-app/node_modules/*

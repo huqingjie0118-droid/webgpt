@@ -1,0 +1,79 @@
+/**************** Color 颜色 ****************/
+
+// 主色调
+$color-primary: #2972ff !default;
+$color-primary-hover: #1b61ea !default;
+$color-primary-secondary: #4cd7e0 !default;
+
+// 功能色
+$color-success: #21bf72 !default;
+$color-warning: #ffaf14 !default;
+$color-danger: #f14958 !default;
+$color-info: #347efe !default;
+$color-pause: #c9c9c9 !default;
+
+// 功能色背景
+$color-primary-bg: #eaf1ff !default;
+$color-success-bg: #f6ffed !default;
+$color-warning-bg: #fff7e6 !default;
+$color-danger-bg: #fff1f0 !default;
+$color-info-bg: #eaf1ff !default;
+
+// 中性色
+$color-white: #ffffff !default;
+$color-black: #000000 !default;
+$color-text-primary: #333333 !default;
+$color-text-regular: #666666 !default;
+$color-text-secondary: #888888 !default;
+$color-text-icon: #747887 !default;
+$color-text-icon-secondary: #c4c4c4 !default;
+$color-text-disabled: #b3bbc5 !default;
+$color-border: #d2d7de !default;
+$color-background-base: #e2e6ea !default;
+$color-background-hover: #f3f5f8 !default;
+$color-background-disabled: #f0f2f4 !default;
+
+// 纯色
+$color-blue: #4c94fe !default;
+$color-skyblue: #01cafd !default;
+$color-cyan: #20d9c6 !default;
+$color-green: #00d96d !default;
+$color-yellow: #ffcc00 !default;
+$color-orange: #ff9f40 !default;
+$color-red: #ff596b !default;
+$color-pink: #fe80cd !default;
+$color-purple: #c773ff !default;
+$color-indigo: #8173fe !default;
+
+/**************** Box 盒子模型 ****************/
+
+// 边框圆角
+$border-radius-base: 10px !default;
+$border-radius-small: 4px !default;
+
+// 盒子阴影
+$box-shadow-base: 0 4px 6px rgba(0, 0, 0, 0.1) !default;
+$box-shadow-dark: 0 6px 14px 3px rgba(0, 0, 0, 0.1) !default;
+$box-shadow-light: 0 0 4px rgba(0, 0, 0, 0.122924) !default;
+
+/**************** Text 文字 ****************/
+$font-size-extra-large: 20px !default;
+$font-size-large: 18px !default;
+$font-size-medium: 16px !default;
+$font-size-base: 14px !default;
+$font-size-small: 12px !default;
+/**************** 定义常用的方法 ****************/
+
+// /** 动态计算 宽 width(100% - params) **/
+// @mixin calc_100w($w){
+//     width: calc(100% - $w);
+// }
+// /** 最大宽度 max-width 100% - params **/
+// @mixin calc_max_100w($w){
+//     max-width: calc(100% - );
+// }
+
+
+
+
+

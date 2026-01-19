@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试 User Input Form 解析</title>
+</head>
+<body>
+    <h1>测试 User Input Form 解析</h1>
+    <div id="result"></div>
+
+    <script type="module">
+        // 模拟类定义
+        class IUserInputFormItemValueBase {
+          constructor(data = {}) {
+            // 处理嵌套在控件类型键下的配置对象
+            let config = data;
+            if (typeof data === 'object' && data !== null && Object.keys(data).length > 0) {
+              // 获取第一个键的值作为配置对象
+              const keys = Object.keys(data);
+              if (keys.length > 0) {
+                config = data[keys[0]];
+              }
+            }
+            
+            this.default = config.default || '';
+            this.label = config.label || '';
+            this.required = config.required || false;
+            this.hide = config.hide || false;
+            this.variable = config.variable || '';
+            this.options = config.options || [];
+            this.max_length = config.max_length || 0;
+            this.type = config.type || '';
+            this.allowed_file_types = config.allowed_file_types || [];
+          }
+        }
+
+        // 模拟从 getAppParameters 接口返回的数据
+        const mockData = {
+          "user_input_form": [
+              {
+                  "text-input": {
+                      "variable": "pdt",
+                      "label": "判断题数量",
+                      "type": "text-input",
+                      "max_length": 48,
+                      "required": false,
+                      "options": []
+                  }
+              },
+              {
+                  "text-input": {
+                      "variable": "tkt",
+                      "label": "填空题数量",
+                      "type": "text-input",
+                      "max_length": 48,
+                      "required": false,
+                      "options": []
+                  }
+              },
+              {
+                  "text-input": {
+                      "variable": "xzt",
+                      "label": "选择题数量",
+                      "type": "text-input",
+                      "max_length": 48,
+                      "required": false,
+                      "options": []
+                  }
+              }
+          ]
+        };
+
+        // 测试修复后的代码
+        const user_input_form = (mockData.user_input_form || []).map(item => new IUserInputFormItemValueBase(item));
+        
+        // 显示结果
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerHTML = `
+            <p>user_input_form 长度: ${user_input_form.length}</p>
+            <p>第一个项目变量名: ${user_input_form[0]?.variable}</p>
+            <p>第一个项目标签: ${user_input_form[0]?.label}</p>
+            <p>所有项目:</p>
+            <pre>${JSON.stringify(user_input_form, null, 2)}</pre>
+        `;
+        
+        console.log('user_input_form:', user_input_form);
+    </script>
+</body>
+</html>

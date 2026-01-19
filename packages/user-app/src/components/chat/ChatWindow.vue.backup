@@ -1,0 +1,4295 @@
+<!--
+  @description: 对话窗口组件，处理用户与AI的交互界面
+  @file: ChatWindow.vue
+  @module: components
+ -->
+<template>
+	<div class="chatWindow-wrapper">
+		<!-- 左侧聊天历史栏 -->
+		<div
+			class="left-chat-container"
+			v-if="shouldShowLeftChat"
+		>
+			<left-chat></left-chat>
+		</div>
+
+		<!-- 主聊天窗口 -->
+		<div class="chatWindow"
+			:style="{
+				width: $store.state.isShow && shouldShowLeftChat ? `calc(100% - ${$store.state.leftWidth}px)` : '100%'
+			}"
+		>
+
+		<!-- 左上角模型选择按钮 -->
+		<div class="model-select-button">
+			<!-- 模型选择下拉框 -->
+			<el-select
+				size="small"
+				v-model="selectedLLM"
+				placeholder="请选择大模型"
+				@change="handleLLMChange"
+			>
+				<el-option
+				:style="{ maxWidth: '300px' }"
+				:title="item.label"
+				v-for="item in llmModels"
+				:key="item.value"
+				:label="item.label"
+				:value="item.value"
+				></el-option>
+			</el-select>
+		</div>
+
+		<div class="chatWindow-show" ref="container">
+			<el-divider></el-divider>
+			<div class="chatWindow-answer" v-loading="loading" style="height: 88%">
+				<empty v-if="!chatData.length && !loading" :empty="'chatWindow'">
+					<div class="empty-input">
+						<div>
+							<div class="translate" v-if="chatMode == 'chat_translate'">
+								<span>翻译至：</span>
+								<el-select
+									size="medium"
+									v-model="selectValue"
+									placeholder="翻译至">
+									<el-option
+										:style="{ maxWidth: 300 + 'px' }"
+										value="cn"
+										label="中文"></el-option>
+									<el-option
+										:style="{ maxWidth: 300 + 'px' }"
+										value="en"
+										label="英文"></el-option>
+								</el-select>
+							</div>
+
+							<el-select
+								size="medium"
+								v-model="selectValue"
+								placeholder="请选择一个或多个知识库"
+								@focus="inquire"
+								@change="handleKnowledgeBaseChange"
+								v-if="chatMode == 'chat_knowledge'"
+								multiple
+								collapse-tags>
+								<el-option
+									:style="{ maxWidth: 300 + 'px' }"
+									:title="item.label"
+									v-for="item in knowledgeListWithAuto"
+									:key="item.value"
+									:label="item.label"
+									:value="item.value"
+									:class="{ 'option-auto': item.value === 'Auto' }">
+									<span :style="{ color: item.value === 'Auto' ? '#409eff' : '', fontWeight: item.value === 'Auto' ? '600' : '' }">
+										{{ item.label }}
+									</span>
+									<el-tag
+										v-if="item.value === 'Auto'"
+										size="mini"
+										type="primary"
+										style="margin-left: 8px;">
+										推荐
+									</el-tag>
+								</el-option>
+							</el-select>
+							<el-select
+								size="medium"
+								v-model="selectValue"
+								placeholder="请选择"
+								@focus="inquire"
+								v-if="chatMode == 'chat_with_db_execute'">
+								<el-option
+									:style="{ maxWidth: 300 + 'px' }"
+									:title="item.label"
+									v-for="item in $store.state.sql"
+									:key="item.value"
+									:label="item.label"
+									:value="item.value">
+								</el-option>
+							</el-select>
+						</div>
+						<div class="controls-row-empty">
+							<!-- 文件上传按钮 -->
+							<modern-upload-button
+								v-if="chatMode == 'chat_document' || chatMode == 'chat_excel'"
+								:disabled="transferStatus || singleDisabled"
+								:accept="chatMode == 'chat_excel' ? '.xls, .xlsx' : '.doc, .docx, .pdf, .txt, .xls, .xlsx, .csv, .ppt, .pptx'"
+								@file-selected="handleModernFileUpload">
+							</modern-upload-button>
+							
+							<!-- 联网检索按钮 -->
+							<modern-search-button
+								v-model="enableWebSearch"
+								:disabled="transferStatus">
+							</modern-search-button>
+							
+							<!-- 深度思考按钮 -->
+							<modern-think-button
+								v-model="enableDeepThink"
+								:disabled="transferStatus">
+							</modern-think-button>
+						</div>
+						<!-- 文件上传进度条 -->
+						<div v-if="showUploadProgress" class="upload-progress-container">
+							<div class="progress-text">文件上传中...</div>
+							<el-progress :percentage="uploadProgress" :show-text="false" :stroke-width="10"></el-progress>
+						</div>
+						<div class="input-area">
+							<el-input
+								id="middleBox"
+								type="textarea"
+								:autosize="{ minRows: 4, maxRows: 4 }"
+								:disabled="transferStatus || singleDisabled"
+								size="medium"
+								v-model="inputContext"
+								placeholder="请输入内容"
+								@keydown.enter.native.prevent="keyShift">
+							</el-input>
+
+							<!-- 知识库工具推荐（空状态） -->
+							<tool-recommendation
+								v-if="showToolRecommendation && enableKnowledgeTools"
+								@tool-selected="handleToolSelected"
+								style="position: absolute; bottom: 100%; left: 0; right: 0; margin-bottom: 8px; z-index: 100;">
+							</tool-recommendation>
+
+							<el-button
+								:disabled="transferStatus"
+								@click="createChat"
+								icon="el-icon-s-promotion"
+								style="
+									position: absolute;
+									bottom: 10px;
+									right: 20px;
+								"></el-button>
+						</div>
+					</div>
+				</empty>
+				<div v-if="chatData.length && !loading">
+					<chat-window-inquire
+						v-for="(item, index) in chatData"
+						:key="index"
+						:result="result"
+						:chatContext="item"
+                        :fileId="singleFile.file_id"
+                        :convId="$store.state.id"
+                        :customMode="$store.state.custom_mode"
+                        :systemLogs="systemLogs"
+                        :isSystemProcessing="isSystemProcessing"
+                        :isLatestMessage="index === chatData.length - 1"
+						@on-generate_custom="OnGenerateCustom"
+						@on-excel-analysis="requestExcelAnalysis"
+						@on-follow-up-question-click="onFollowUpQuestionClick"
+                        @form-submit="handleFormSubmit"
+                        @message-feedback="handleMessageFeedback"
+                        @speech-input="handleSpeechInput"></chat-window-inquire>
+				</div>
+			</div>
+		</div>
+		<div style="width: 60%" v-if="chatData.length && !loading">
+			<ul class="single-file">
+				<template>
+					<li v-if="singleFile.name || singleFile.filename">
+						<div class="single-icon">
+							<i
+								class="el-icon-document"
+								v-if="
+									singleFile.process_status !== 'PROCESSING' &&
+									singleFile.process_status !== 'ready'
+								"></i>
+							<i class="el-icon-loading" v-else=""></i>
+						</div>
+						<div class="single-name">
+							<div class="title" :title="singleFile.filename">
+								{{ singleFile.filename }}
+							</div>
+							<div
+								v-if="singleFile.process_status"
+								:class="`status-${singleFile.process_status}`">
+								({{ singleStatus[`${singleFile.process_status}`] }})
+							</div>
+						</div>
+					</li>
+				</template>
+			</ul>
+			<div class="chatWindow-input">
+				<div>
+					<!-- Agent工具批准面板 -->
+					<agent-tool-approval
+						v-if="pendingToolCall && pendingToolCall.toolInfo"
+						:tool-info="pendingToolCall.toolInfo"
+						@approve="handleApproveToolCall"
+						@reject="handleRejectToolCall"
+						style="margin-bottom: 16px;">
+					</agent-tool-approval>
+
+					<div class="translate" v-if="chatMode == 'chat_translate'">
+						<span>翻译至：</span>
+						<el-select size="medium" v-model="selectValue" placeholder="翻译至">
+							<el-option
+								:style="{ maxWidth: 300 + 'px' }"
+								value="cn"
+								label="中文"></el-option>
+							<el-option
+								:style="{ maxWidth: 300 + 'px' }"
+								value="en"
+								label="英文"></el-option>
+						</el-select>
+					</div>
+
+					<el-select
+						size="medium"
+						v-model="selectValue"
+						placeholder="请选择一个或多个知识库"
+						@focus="inquire"
+						@change="handleKnowledgeBaseChange"
+						v-if="chatMode == 'chat_knowledge'"
+						multiple
+						collapse-tags>
+						<el-option
+							:style="{ maxWidth: 300 + 'px' }"
+							:title="item.label"
+							v-for="item in knowledgeListWithAuto"
+							:key="item.value"
+							:label="item.label"
+							:value="item.value"
+							:class="{ 'option-auto': item.value === 'Auto' }">
+							<span :style="{ color: item.value === 'Auto' ? '#409eff' : '', fontWeight: item.value === 'Auto' ? '600' : '' }">
+								{{ item.label }}
+							</span>
+							<el-tag
+								v-if="item.value === 'Auto'"
+								size="mini"
+								type="primary"
+								style="margin-left: 8px;">
+								推荐
+							</el-tag>
+						</el-option>
+					</el-select>
+
+					<!-- Agent模式开关 -->
+					<div v-if="chatMode == 'chat_knowledge'" style="margin-top: 12px;">
+						<el-switch
+							v-model="enableAgentMode"
+							active-text="Agent自动调用"
+							inactive-text="手动选择工具"
+							active-color="#13ce66">
+						</el-switch>
+						<el-tooltip effect="dark" content="开启后,大模型会自动判断并调用合适的知识库工具" placement="top">
+							<i class="el-icon-question" style="margin-left: 8px; color: #909399; cursor: help;"></i>
+						</el-tooltip>
+					</div>
+
+					<!-- Agentic RAG模式切换 -->
+					<div v-if="chatMode == 'chat_knowledge'" style="margin-top: 12px;">
+						<el-switch
+							v-model="useAgenticRAG"
+							active-text="Agentic RAG"
+							inactive-text="标准RAG"
+							active-color="#67C23A"
+							@change="handleAgenticRAGModeChange">
+						</el-switch>
+						<el-tooltip effect="dark" placement="top">
+							<div slot="content">
+								<div>开启后，系统会自动评估检索质量并优化查询</div>
+								<div>• 自动重写查询以改进检索效果</div>
+								<div>• 迭代优化直到获得高质量结果</div>
+								<div>• 提供相关性评分和检索历史</div>
+							</div>
+							<i class="el-icon-question" style="margin-left: 8px; color: #909399; cursor: help;"></i>
+						</el-tooltip>
+
+						<!-- 高级选项按钮 -->
+						<el-button
+							v-if="useAgenticRAG"
+							type="text"
+							size="mini"
+							@click="agenticRAGShowAdvanced = !agenticRAGShowAdvanced"
+							style="margin-left: 8px;">
+							<i :class="agenticRAGShowAdvanced ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
+							高级选项
+						</el-button>
+					</div>
+
+					<!-- Agentic RAG高级选项 -->
+					<el-collapse-transition>
+						<div v-if="useAgenticRAG && agenticRAGShowAdvanced"
+							class="agentic-rag-advanced-panel"
+							style="margin-top: 12px; padding: 12px; background-color: #f5f7fa; border-radius: 4px;">
+
+							<div style="margin-bottom: 12px;">
+								<label style="display: block; margin-bottom: 4px; font-size: 14px; color: #606266;">
+									最大迭代次数: {{ agenticRAGMaxIterations }}
+								</label>
+								<el-slider
+									v-model="agenticRAGMaxIterations"
+									:min="1"
+									:max="5"
+									:marks="{1: '1', 3: '3', 5: '5'}"
+									show-stops>
+								</el-slider>
+								<div style="font-size: 12px; color: #909399; margin-top: 4px;">
+									系统会迭代优化查询，最多 {{ agenticRAGMaxIterations }} 次
+								</div>
+							</div>
+
+							<div>
+								<label style="display: block; margin-bottom: 4px; font-size: 14px; color: #606266;">
+									相关性阈值: {{ (agenticRAGRelevanceThreshold * 100).toFixed(0) }}%
+								</label>
+								<el-slider
+									v-model="agenticRAGRelevanceThreshold"
+									:min="0.3"
+									:max="0.9"
+									:step="0.1"
+									:format-tooltip="(val) => (val * 100).toFixed(0) + '%'">
+								</el-slider>
+								<div style="font-size: 12px; color: #909399; margin-top: 4px;">
+									当相关性评分低于此阈值时，系统会重写查询
+								</div>
+							</div>
+						</div>
+					</el-collapse-transition>
+
+					<el-select
+						size="medium"
+						v-model="selectValue"
+						placeholder="请选择"
+						@focus="inquire"
+						v-if="chatMode == 'chat_with_db_execute'">
+						<el-option
+							:style="{ maxWidth: 300 + 'px' }"
+							:title="item.label"
+							v-for="item in $store.state.sql"
+							:key="item.value"
+							:label="item.label"
+							:value="item.value">
+						</el-option>
+					</el-select>
+					<!-- <el-cascader
+            size="medium"
+            v-model="selectValue"
+            :show-all-levels="false"
+            placeholder="请选择"
+            @focus="inquire"
+            :props="{ emitPath: false }"
+            :options="$store.state.options"
+            :disabled="
+              transferStatus || $store.state.chat_mode === 'chat_document'
+            "
+          >
+           <el-form-item label="翻译至">
+
+          </el-form-item> </el-cascader> -->
+				</div>
+				<div class="controls-row">
+					<!-- 文件上传按钮 -->
+					<modern-upload-button
+						v-if="chatMode == 'chat_document' || chatMode == 'chat_excel'"
+						:disabled="transferStatus || singleDisabled"
+						:accept="chatMode == 'chat_excel' ? '.xls, .xlsx' : '.doc, .docx, .pdf, .txt, .xls, .xlsx, .csv, .ppt, .pptx'"
+						@file-selected="handleModernFileUpload">
+					</modern-upload-button>
+					
+					<!-- 联网检索按钮 -->
+					<modern-search-button
+						v-model="enableWebSearch"
+						:disabled="transferStatus">
+					</modern-search-button>
+					
+					<!-- 深度思考按钮 -->
+					<modern-think-button
+						v-model="enableDeepThink"
+						:disabled="transferStatus">
+					</modern-think-button>
+				</div>
+				<!-- 文件上传进度条 -->
+				<div v-if="showUploadProgress" class="upload-progress-container">
+					<div class="progress-text">文件上传中...</div>
+					<el-progress :percentage="uploadProgress" :show-text="false" :stroke-width="10"></el-progress>
+				</div>
+				<div class="input-row">
+					<el-input
+						id="inputBox"
+						type="textarea"
+						:autosize="{ minRows: 2, maxRows: 7 }"
+						:disabled="transferStatus || singleDisabled"
+						size="medium"
+						v-model="inputContext"
+						placeholder="请输入内容"
+						@keydown.enter.native.prevent="keyShift">
+					</el-input>
+
+					<!-- 知识库工具推荐 -->
+					<tool-recommendation
+						v-if="showToolRecommendation && enableKnowledgeTools"
+						@tool-selected="handleToolSelected"
+						style="position: absolute; bottom: 100%; left: 0; right: 0; margin-bottom: 8px; z-index: 100;">
+					</tool-recommendation>
+
+					<el-button
+						:disabled="transferStatus"
+						@click="createChat"
+						icon="el-icon-s-promotion"></el-button>
+					<div @click="preventChat()">
+						<chat-interrupt v-if="transferStatus"></chat-interrupt>
+					</div>
+				</div>
+			</div>
+			<!-- <el-button
+        type="primary"
+        class="test_button"
+        @click="referenceDialogVisible = true"
+        >测试文档生成</el-button
+      > -->
+		</div>
+
+		<!-- 网络搜索结果面板 -->
+		<div
+			v-if="showSearchResults"
+			:class="['search-results-panel', { collapsed: searchResultsCollapsed }]"
+		>
+			<div class="panel-header">
+				<div class="panel-title">
+					<i class="el-icon-search"></i>
+					<span>网络搜索结果</span>
+					<span class="result-count" v-if="currentWebSearchResults.length > 0">
+						({{ currentWebSearchResults.length }} 条结果)
+					</span>
+				</div>
+				<div class="panel-controls">
+					<el-button
+						size="mini"
+						type="text"
+						:icon="searchResultsCollapsed ? 'el-icon-arrow-down' : 'el-icon-arrow-up'"
+						@click="searchResultsCollapsed = !searchResultsCollapsed"
+					>
+						{{ searchResultsCollapsed ? '展开' : '收起' }}
+					</el-button>
+					<el-button
+						size="mini"
+						type="text"
+						icon="el-icon-close"
+						@click="showSearchResults = false"
+					>
+						关闭
+					</el-button>
+				</div>
+			</div>
+
+			<div v-if="!searchResultsCollapsed" class="panel-content">
+				<div v-if="currentWebSearchResults.length === 0" class="no-results">
+					<i class="el-icon-warning-outline"></i>
+					<p>暂无搜索结果</p>
+				</div>
+
+				<div v-else class="results-list">
+					<div
+						v-for="(result, index) in currentWebSearchResults"
+						:key="index"
+						class="result-item"
+						:class="{'first-result': index === 0}"
+					>
+						<div class="result-header">
+							<div class="result-title-container">
+								<span
+									class="result-title"
+									:title="result.title"
+								>
+									{{ result.title }}
+								</span>
+								<span class="result-type" :class="getResultTypeClass(result)">
+									{{ getResultType(result) }}
+								</span>
+							</div>
+						</div>
+
+						<!-- <a :href="result.link" class="result-url" target="_blank">
+							<i class="el-icon-link"></i>
+							{{ formatResultUrl(result.link) }}
+						</a> -->
+
+						<p class="result-content" v-html="result.description"></p>
+
+						<div class="result-footer">
+							<span class="result-date" v-if="result.pubDate">
+								{{ formatResultDate(result.pubDate) }}
+							</span>
+							<div class="result-actions">
+								<el-button
+									v-if="result.sizename"
+									size="mini"
+									type="text"
+								>
+									<i class="el-icon-document"></i> {{ result.sizename }}
+								</el-button>
+								<el-button
+									size="mini"
+									type="text"
+									@click="downloadFile(result)"
+								>
+									<i class="el-icon-download"></i> 下载
+								</el-button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<el-dialog
+			:visible.sync="referenceDialogVisible"
+			width="33%"
+			@close="stepActive = 0">
+			<el-steps :active="stepActive" simple>
+				<el-step title="上传所需文档" icon="el-icon-upload"></el-step>
+				<el-step title="绑定知识库" icon="el-icon-edit"></el-step>
+				<el-step title="等待结果" icon="el-icon-success"></el-step>
+			</el-steps>
+			<el-form v-if="stepActive != 2" :model="testParams" ref="stepForm">
+				<div v-if="stepActive === 0" class="step-item">
+					<div class="upload-item">
+						<el-form-item label="测试样例模板：" prop="testcase_template">
+							<el-upload
+								:action="''"
+								:limit="1"
+								:on-change="handleFileChange"
+								:on-remove="handleRemove"
+								:auto-upload="false">
+								<i class="el-icon-upload"></i>
+							</el-upload>
+						</el-form-item>
+					</div>
+					<div class="upload-item">
+						<el-form-item label="评测需求文档：" prop="evaluation_requirements">
+							<el-upload
+								:action="''"
+								:limit="1"
+								:on-change="handleEvaluationChange"
+								:on-remove="handleEvaluationRemove"
+								:auto-upload="false">
+								<i class="el-icon-upload"></i>
+							</el-upload>
+						</el-form-item>
+						<div class="upload-item">
+							<el-form-item label="软件更动依据：" prop="software_parameters">
+								<el-upload
+									:action="''"
+									multiple
+									:limit="3"
+									:on-change="handleSoftwareChange"
+									:on-remove="handleSoftwareRemove"
+									:auto-upload="false">
+									<i class="el-icon-upload"></i>
+								</el-upload>
+							</el-form-item>
+						</div>
+					</div>
+				</div>
+				<div v-if="stepActive === 1" class="step-item">
+					<el-form-item label="历史测试样例：" prop="past_testcases">
+						<el-select
+							size="medium"
+							v-model="testParams.past_testcases"
+							placeholder="请选择">
+							<el-option
+								:style="{ maxWidth: 300 + 'px' }"
+								:title="item.label"
+								v-for="item in $store.state.knowledge"
+								:key="item.value"
+								:label="item.label"
+								:value="item.value">
+							</el-option>
+						</el-select>
+					</el-form-item>
+					<el-form-item
+						label="软件参考文档："
+						prop="software_reference_documents">
+						<el-select
+							size="medium"
+							v-model="testParams.software_reference_documents"
+							placeholder="请选择">
+							<el-option
+								:style="{ maxWidth: 300 + 'px' }"
+								:title="item.label"
+								v-for="item in $store.state.knowledge"
+								:key="item.value"
+								:label="item.label"
+								:value="item.value">
+							</el-option>
+						</el-select>
+					</el-form-item>
+				</div>
+			</el-form>
+			<div v-else>
+				<div class="step-item task-status" id="load-div">
+					<el-result
+						icon="error"
+						v-if="statusResult.task_status === 'FAILED'"
+						title="生成文档失败"
+						:subTitle="statusResult.task_error_message">
+					</el-result>
+					<div v-if="statusResult.task_status === 'FINISHED'">
+						<el-button type="primary" @click="downloadFile"
+							>下载测试文档</el-button
+						>
+					</div>
+				</div>
+			</div>
+			<div slot="footer" class="dialog-footer">
+				<el-button type="primary" v-if="stepActive == 0" @click="nextStep"
+					>下一步</el-button
+				>
+				<el-button type="primary" v-if="stepActive == 1" @click="submitCase"
+					>生成文档</el-button
+				>
+				<el-button
+					type="primary"
+					v-if="stepActive === 2 && statusResult.task_status === 'FINISHED'"
+					@click="closeDialog"
+>
+					>完成</el-button
+				>
+			</div>
+		</el-dialog>
+		</div>
+	</div>
+</template>
+
+<script>
+import { loginOutAndSetLog } from '@shared/api/Login';
+import Empty from '@/components/centerInlet/Empty.vue';
+import LeftChat from './LeftChat.vue';
+import bus from '@shared/utils/evenBus';
+import { fileDownload } from '@shared/utils/util';
+import { fetchEventSource } from '@microsoft/fetch-event-source';
+import axios from 'axios';
+import {
+	cancelUpload,
+	getConcurrency,
+	history_chat,
+	new_chat,
+	single_list,
+	single_status,
+	testcase,
+	testcase_status,
+} from '@shared/request/requestChat';
+import { getAllLLMModels } from '@shared/api/Xinference';
+import ChatInterrupt from '../centerInlet/chatWindow/ChatInterrupt.vue';
+import ChatWindowInquire from '../centerInlet/chatWindow/ChatWindowInquire.vue';
+import SingleFile from '../centerInlet/chatWindow/SingleFile.vue';
+import ModernThinkButton from '../common/ModernThinkButton.vue';
+import ModernUploadButton from '../common/ModernUploadButton.vue';
+import ModernSearchButton from '../common/ModernSearchButton.vue';
+import SystemProcessLog from '../SystemProcessLog.vue';
+import ToolRecommendation from '../knowledge/ToolRecommendation.vue';
+// Agent自动工具调用API
+import { invokeAgent, approveToolCall, rejectToolCall } from '@shared/api/Agent';
+// Agentic RAG API
+import { queryAgenticRAG } from '@shared/api/Agent';
+
+
+export default {
+	/**
+	 * @description 对话窗口组件
+	 * @name ChatWindow
+	 */
+	name: 'ChatWindow',
+	/**
+	 * @description 注册子组件
+	 */
+	components: {
+		ChatWindowInquire, // 对话内容显示组件
+		Empty, // 空状态组件
+		ChatInterrupt, // 对话中断组件
+		SingleFile, // 单文件信息组件
+		ModernThinkButton, // 深度思考按钮组件
+		ModernUploadButton, // 文件上传按钮组件
+		ModernSearchButton, // 联网检索按钮组件
+		SystemProcessLog, // 系统处理日志组件
+		LeftChat, // 左侧聊天历史组件
+		ToolRecommendation, // 知识库工具推荐组件
+		AgentToolApproval: () => import('@/components/agent/AgentToolApproval.vue'), // Agent工具批准组件
+	},
+	data() {
+		return {
+			/**
+			 * @description 用户输入的对话内容
+			 */
+			inputContext: '',
+			/**
+			 * @description 用户输入内容的副本，用于发送
+			 */
+			inputContextCopy: '',
+			/**
+			 * @description 当前选中的偏好索引
+			 */
+			selectedIndex: 0,
+			/**
+			 * @description 对话温度参数，控制AI回复的随机性
+			 */
+			temperature: 0.9,
+			/**
+			 * @description 偏好选项列表
+			 */
+			preference: ['更有创造力', '更平衡', '更精确'],
+			/**
+			 * @description 对话历史数据
+			 */
+			chatData: [],
+			/**
+			 * @description 选中的知识库或数据库值
+			 * @default ['Auto'] - 默认使用自动选择模式
+			 */
+			selectValue: ['Auto'],
+			/**
+			 * @description 选中的大模型值
+			 */
+			selectedLLM: '',
+			/**
+			 * @description 可用的大模型列表
+			 */
+			llmModels: [],
+			/**
+			 * @description 加载状态标识
+			 */
+			loading: false,
+			/**
+			 * @description 滚动容器引用
+			 */
+			scrollContext: null,
+			/**
+			 * @description 选择框宽度
+			 */
+			selectOptionWidth: '',
+			/**
+			 * @description 传输状态标识，false表示传输结束，true表示传输中
+			 */
+			transferStatus: false,
+			/**
+			 * @description 单文件信息对象
+			 */
+			singleFile: {},
+			/**
+			 * @description 输入状态对象
+			 */
+			inputStatus: {},
+			/**
+			 * @description 文件状态映射对象
+			 */
+			singleStatus: {
+				ready: '正在上传...',
+				uploadSuccess: '上传成功',
+				uploadFail: '上传失败',
+				PROCESSING: '解析中...',
+				SUCCESS: '解析完成',
+				FAILED: '解析失败',
+				MISSING: '任务不存在',
+				PENDING: '待处理',
+			},
+			/**
+			 * @description 结果标识
+			 */
+			result: true,
+			/**
+			 * @description 单文件禁用状态
+			 */
+			singleDisabled: false,
+				/**
+				 * @description 文件上传进度
+				 */
+				uploadProgress: 0,
+				/**
+				 * @description 文件上传进度显示状态
+				 */
+				showUploadProgress: false,
+			/**
+			 * @description 刷新左侧列表标识
+			 */
+			refreshLeftList: false,
+			/**
+			 * @description 切换值
+			 */
+			switchValue: '',
+			/**
+			 * @description 参考文档对话框可见性
+			 */
+			referenceDialogVisible: false,
+			/**
+			 * @description 步骤激活索引
+			 */
+			stepActive: 0,
+			/**
+			 * @description 模板文件列表
+			 */
+			templateFileList: [],
+			/**
+			 * @description 测试参数对象
+			 */
+			testParams: {},
+			/**
+			 * @description 状态结果对象
+			 */
+			statusResult: {},
+			/**
+			 * @description 当前聊天模式
+			 */
+			chatMode: '',
+			/**
+			 * @description 轮询状态标识，控制轮询是否继续
+			 */
+			pollingStatus: true,
+			/**
+			 * @description 联网检索开关，默认关闭
+			 */
+			enableWebSearch: false,
+			/**
+			 * @description 深度思考开关，默认关闭
+			 */
+			enableDeepThink: false,
+			/**
+			 * @description 系统处理日志数组
+			 */
+			systemLogs: [],
+			/**
+			 * @description 系统是否正在处理中标识
+			 */
+			isSystemProcessing: false,
+			
+			isChatBegin: false,
+			/**
+			 * @description 智能体相关属性
+			 */
+			agentId: null, // 智能体ID
+			agentName: null, // 智能体名称
+			agentPrompt: null, // 智能体的prompt
+			agentTemperature: null, // 智能体的temperature
+			agentMaxTokens: null, // 智能体的max_tokens
+			agentConversationId: null, // 智能体对话ID
+			isAgentMode: false, // 是否为智能体模式
+			/**
+			 * @description Dify应用相关属性
+			 */
+			appId: null, // Dify应用ID
+			appName: null, // Dify应用名称
+			appConversationId: null, // Dify应用对话ID
+			isAppMode: false, // 是否为Dify应用模式
+			/**
+			 * @description 搜索结果面板相关属性
+			 */
+			showSearchResults: false, // 是否显示搜索结果面板
+			currentWebSearchResults: [], // 当前的网络搜索结果
+			searchResultsCollapsed: false, // 搜索结果面板是否收起
+			/**
+			 * @description 知识库工具推荐相关属性
+			 */
+			showToolRecommendation: false, // 是否显示工具推荐
+			enableKnowledgeTools: true, // 是否启用知识库工具功能(可根据场景配置)
+			/**
+			 * @description Agent自动工具调用相关属性
+			 */
+			enableAgentMode: true, // 是否启用Agent自动调用模式(默认开启)
+			currentThreadId: null, // Agent会话线程ID
+			pendingToolCall: null, // 待批准的工具调用信息
+			agentMessageIndex: null, // Agent消息在chatData中的索引
+			/**
+			 * @description Agentic RAG相关属性
+			 */
+			useAgenticRAG: false, // 是否使用Agentic RAG模式
+			agenticRAGMaxIterations: 3, // 最大迭代次数
+			agenticRAGRelevanceThreshold: 0.6, // 相关性阈值
+			agenticRAGShowAdvanced: false, // 是否显示高级选项
+			agenticRAGResult: null, // Agentic RAG结果
+			agenticRAGLoading: false, // Agentic RAG加载状态
+		};
+	},
+	computed: {
+		/**
+		 * @description 计算是否应该显示左侧聊天历史
+		 * @returns {Boolean} 是否显示左侧聊天历史
+		 */
+		shouldShowLeftChat() {
+			// 默认显示 LeftChat，可以根据具体需求调整显示逻辑
+			return true;
+		},
+		/**
+		 * @description 在知识库列表前添加 Auto 选项
+		 * @returns {Array} 包含 Auto 选项的知识库列表
+		 */
+		knowledgeListWithAuto() {
+			const autoOption = {
+				label: 'Auto（自动选择）',
+				value: 'Auto'
+			};
+			return [autoOption, ...(this.$store.state.knowledge || [])];
+		}
+	},
+	watch: {
+		/**
+		 * @description 监听路由变化，处理对话历史和状态重置
+		 */
+		$route(to, from) {
+			this.loading = true;
+
+			// 对话切换时关闭搜索结果面板
+			this.showSearchResults = false;
+			this.currentWebSearchResults = [];
+			this.searchResultsCollapsed = false;
+
+			cancelUpload();
+			this.preventChat();
+			console.log('to', to?.query?.text);
+			if (
+				to.query.id &&
+				this.$store.state.id &&
+				to.query.id !== from.query.id
+			) {
+				this.$store.commit('SAVE_ID', to.query.id);
+				this.result = true;
+				this.preventChat();
+				// this.annexName = [];
+				this.requestChat_history_chat({
+					con_uid: to.query.id,
+					user_id: JSON.parse(localStorage.getItem('userInfo')).id,
+				});
+				this.singleFile = {};
+				if (
+					this.$store.state.chat_mode === 'chat_document' &&
+					this.$store.state.id
+				) {
+					this.$store.commit('SAVE_SELECTVALUE', '智能问答');
+				}
+			} else if (!this.$store.state.id) {
+				this.chatData = [];
+			}
+			if (to?.query?.text) {
+				this.setInputStatus();
+			}
+			this.loading = false;
+			// 根据聊天模式初始化 selectValue
+			if (this.$store.state.chat_mode === 'chat_knowledge') {
+				// 知识库模式使用数组
+				const storedValue = this.$store.state.selectValue;
+				if (Array.isArray(storedValue)) {
+					this.selectValue = storedValue;
+				} else if (storedValue) {
+					this.selectValue = [storedValue];
+				} else {
+					this.selectValue = ['Auto']; // 默认使用自动选择模式
+				}
+			} else {
+				// 其他模式保持原有逻辑
+				this.selectValue = this.$store.state.selectValue || '';
+			}
+		},
+		/**
+		 * @description 监听聊天数据变化，触发滚动到底部
+		 */
+		chatData: {
+			handler() {
+				this.toScroll();
+			},
+			deep: true,
+			immediate: true,
+		},
+		/**
+		 * @description 监听选中值变化，保存到Vuex状态管理
+		 */
+		selectValue(val) {
+			this.$store.commit('SAVE_SELECTVALUE', val);
+		},
+		/**
+		 * @description 监听切换值变化，保存到Vuex状态管理
+		 */
+		switchValue: {
+			handler() {
+				this.$store.commit('tools/SAVE_SWITCHVALUE', this.switchValue);
+			},
+		},
+		/**
+		 * @description 监听聊天模式变化，设置输入状态和知识库选择器
+		 */
+		'$store.state.chat_mode': {
+			handler(newMode, oldMode) {
+				this.setInputStatus();
+
+				// 当切换到知识库对话模式时，自动设置为 Auto 模式
+				if (newMode === 'chat_knowledge') {
+					const storedValue = this.$store.state.selectValue;
+
+					// 检查是否是从其他模式切换过来的
+					if (oldMode && oldMode !== 'chat_knowledge') {
+						// 从其他模式切换过来，直接重置为 Auto
+						console.log('[ChatWindow] 从', oldMode, '切换到知识库模式，重置为 Auto');
+						this.selectValue = ['Auto'];
+						return;
+					}
+
+					// 如果是首次进入或刷新页面，检查 storedValue 是否有效
+					if (!storedValue || storedValue === '' ||
+					    (Array.isArray(storedValue) && storedValue.length === 0)) {
+						console.log('[ChatWindow] 知识库模式无历史选择，设置为 Auto');
+						this.selectValue = ['Auto'];
+					} else if (Array.isArray(storedValue)) {
+						// 保留用户之前在知识库模式下的选择
+						this.selectValue = storedValue;
+					} else if (typeof storedValue === 'string') {
+						// 如果是字符串，检查是否是 'Auto' 或有效的知识库名
+						const validKnowledgeBases = this.$store.state.knowledge || [];
+						const isValidKb = validKnowledgeBases.some(kb => kb.value === storedValue) || storedValue === 'Auto';
+
+						if (isValidKb) {
+							this.selectValue = [storedValue];
+						} else {
+							// 不是有效的知识库选项，重置为 Auto
+							console.log('[ChatWindow] 检测到无效的知识库选项:', storedValue, '，重置为 Auto');
+							this.selectValue = ['Auto'];
+						}
+					}
+				}
+			},
+			deep: true,
+		},
+		/**
+		 * @description 监听深度思考开关变化，显示提示信息并保存状态
+		 */
+		enableDeepThink(newVal) {
+			console.log('enableDeepThink changed to:', newVal);
+			// 保存状态到localStorage
+			localStorage.setItem('enableDeepThink', newVal);
+			if (newVal) {
+				this.$message.success('深度思考模式已开启');
+			} else {
+				this.$message.info('深度思考模式已关闭');
+			}
+		},
+		/**
+		 * @description 监听联网检索开关变化，显示提示信息并保存状态
+		 */
+		enableWebSearch(newVal) {
+			console.log('enableWebSearch changed to:', newVal);
+			// 保存状态到localStorage
+			localStorage.setItem('enableWebSearch', newVal);
+			if (newVal) {
+				this.$message.success('联网检索已开启');
+			} else {
+				this.$message.info('联网检索已关闭');
+			}
+		},
+		/**
+		 * @description 监听输入内容变化，触发工具推荐
+		 */
+		inputContext(newVal) {
+			// 仅在知识库模式且启用工具推荐时触发
+			if (this.enableKnowledgeTools && this.$store.state.chat_mode === 'chat_knowledge') {
+				if (newVal && newVal.trim().length > 2) {
+					// 输入内容足够时，触发工具推荐
+					this.$store.dispatch('knowledgeTools/recommendTools', newVal);
+					this.showToolRecommendation = true;
+				} else {
+					// 输入内容不足，清除推荐
+					this.$store.dispatch('knowledgeTools/recommendTools', '');
+					this.showToolRecommendation = false;
+				}
+			}
+		},
+	},
+	created() {
+		/**
+		 * @description 组件创建时初始化聊天模式和相关状态
+		 */
+		const chat_mode = this.$route.query.chat_mode;
+		const custom_mode = this.$route.query.custom_mode;
+		
+		// 检查是否是智能体模式
+		const agentId = this.$route.query.agentId;
+		if (agentId) {
+			this.isAgentMode = true;
+			this.agentId = agentId;
+			this.agentName = this.$route.query.agentName || '智能体';
+
+			// 优先从 Vuex 获取智能体配置,避免从 URL 参数获取敏感信息
+			const currentAgent = this.$store.state.currentAgent;
+			if (currentAgent && currentAgent.id === agentId) {
+				// 从 Vuex 获取完整配置
+				this.agentPrompt = currentAgent.prompt || '';
+				this.agentTemperature = currentAgent.temperature || 0.7;
+				this.agentMaxTokens = currentAgent.max_tokens || 2048;
+			} else {
+				// 兼容旧的 URL 参数方式(逐步废弃)
+				if (this.$route.query.prompt) {
+					this.agentPrompt = this.$route.query.prompt;
+				}
+				if (this.$route.query.temperature) {
+					this.agentTemperature = parseFloat(this.$route.query.temperature);
+				}
+				if (this.$route.query.max_tokens) {
+					this.agentMaxTokens = parseInt(this.$route.query.max_tokens);
+				}
+			}
+			this.$message.info(`正在与 ${this.agentName} 对话`);
+		}
+		
+		// 检查是否是Dify应用模式
+		const appId = this.$route.query.appId;
+		if (appId) {
+			this.isAppMode = true;
+			this.appId = appId;
+			this.appName = this.$route.query.appName || '应用';
+			this.$message.info(`正在与 ${this.appName} 对话`);
+		}
+		
+		
+		if (chat_mode) {
+			this.$store.commit('SAVE_CHAT_MODE', chat_mode);
+			this.$store.commit('SAVE_CUSTOM_MODE', custom_mode);
+		}
+		this.switchValue = this.$store.state.tools.switchValue;
+		if (this.$route.query.id) {
+			this.$store.commit('SAVE_ID', this.$route.query.id);
+		}
+		if (!this.$store.state.chat_mode) {
+			this.$store.commit('SAVE_CHAT_MODE', 'chat_document');
+			this.chatMode = 'chat_document';
+			this.selectValue = '智能问答';
+			this.$store.commit('SAVE_SELECTVALUE', '智能问答');
+		}
+		if (this.$store.state.id) {
+			this.requestChat_history_chat({
+				con_uid: this.$store.state.id,
+				user_id: JSON.parse(localStorage.getItem('userInfo')).id,
+			});
+		}
+		//从其知识库跳到对话时触发
+
+		this.selectedIndex = this.$store.state.selectedIndex;
+		this.temperature = this.$store.state.temperature;
+
+		// 确保 chatMode 被正确初始化（修复刷新后渲染问题）
+		this.setInputStatus();
+
+		this.inquire();
+		
+		// 初始化大模型选择值
+		const lastSelectedLLM = localStorage.getItem('lastSelectedLLM');
+		if (lastSelectedLLM) {
+			this.selectedLLM = lastSelectedLLM;
+		}
+		
+		// 加载大模型列表
+		this.loadLLMModels();
+		
+		// 从localStorage加载按钮状态
+		const lastEnableWebSearch = localStorage.getItem('enableWebSearch');
+		if (lastEnableWebSearch !== null) {
+			this.enableWebSearch = lastEnableWebSearch === 'true';
+		}
+		
+		const lastEnableDeepThink = localStorage.getItem('enableDeepThink');
+		if (lastEnableDeepThink !== null) {
+			this.enableDeepThink = lastEnableDeepThink === 'true';
+		}
+
+		// 加载知识库工具列表（仅在知识库模式下）
+		if (this.enableKnowledgeTools && this.$store.state.chat_mode === 'chat_knowledge') {
+			this.$store.dispatch('knowledgeTools/loadAvailableTools').catch(error => {
+				console.error('加载知识库工具失败:', error);
+			});
+		}
+
+		this.$bus.$on('chatData', (val) => {
+			this.chatData = val;
+			if (val.length === 0) {
+				// this.selectValue = "normal_answer";
+				this.singleDisabled = false;
+				// this.$store.commit("SAVE_SELECTVALUE", "normal_answer");
+				// this.$store.commit("SAVE_CHAT_MODE", "chat_normal");
+			}
+		});
+		bus.$on('clear-chat', (val) => {
+			if (val == this.$store.state.id) {
+				this.chatData = [];
+				this.$store.commit('SAVE_ID', '');
+
+				// 清空对话时关闭搜索结果面板
+				this.showSearchResults = false;
+				this.currentWebSearchResults = [];
+				this.searchResultsCollapsed = false;
+			}
+			this.singleFile = {};
+		});
+		this.$bus.$on('single-file', (val) => {
+			this.singleFile = val;
+		});
+		this.$bus.$on('stop-send-message', () => {
+			this.preventChat();
+		});
+		this.$bus.$on('close-search-results', () => {
+			// 新建对话时关闭搜索结果面板
+			this.showSearchResults = false;
+			this.currentWebSearchResults = [];
+			this.searchResultsCollapsed = false;
+		});
+	},
+	methods: {
+		/**
+		 * 获取ai对话
+		 */
+		async connectEventSource() {
+			// 重置系统日志状态
+			this.systemLogs = [];
+			this.isSystemProcessing = true;
+			this.isChatBegin = false;
+
+			// 如果是Dify应用模式，直接调用Dify应用API
+			if (this.isAppMode && this.appId) {
+				await this.connectAppEventSource();
+				return;
+			}
+			
+			// 如果聊天模式是 chat_dify，也调用Dify应用API
+			if (this.$store.state.chat_mode === 'chat_dify') {
+				await this.connectAppEventSource();
+				return;
+			}
+			
+			// 检查是否选择了知识库或数据库
+			// Auto模式允许不选择具体知识库
+			if (this.chatMode == 'chat_knowledge' &&
+			    (!this.selectValue || this.selectValue.length === 0 ||
+			    (this.selectValue.length === 1 && this.selectValue[0] === ''))) {
+				// 如果没有选择任何知识库（包括Auto），则提示错误
+				this.$message({
+					message: '请选择至少一个知识库或使用自动模式（Auto）',
+					type: 'warning',
+				});
+				return false;
+			} else if (this.chatMode == 'chat_with_db_execute' && !this.selectValue) {
+				this.$message({
+					message: '请选择数据库',
+					type: 'warning',
+				});
+				return false;
+			}
+			
+			let select_param = '';
+			if (this.$store.state.chat_mode === 'chat_document') {
+				select_param = '智能问答';
+			} else if (this.$store.state.chat_mode === 'chat_knowledge') {
+				// 对于知识库模式，将数组转换为后端需要的格式
+				select_param = this.selectValue;
+			} else {
+				select_param = this.selectValue;
+			}
+			this.inputContextCopy = this.inputContext;
+		
+			this.chatData.push({ context: this.inputContextCopy, role: 'human' });
+			const inputContext = await getConcurrency({
+				model: 'chatgpt_proxyllm',
+				wokr_type: 'llm',
+			});
+
+			this.chatData.push({ context: inputContext.data.data, role: 'ai' });
+			this.inputContext = '';
+
+			let userInfo = JSON.parse(localStorage.getItem('userInfo'));
+			
+			// 处理 custom_mode，如果是 'undefined' 字符串则传 null
+			let custom_mode = this.$store.state.custom_mode;
+			if (custom_mode === 'undefined' || (custom_mode && custom_mode.trim() === '')) {
+				custom_mode = null;
+			}
+			
+			// 处理 prompt，优先使用智能体的prompt，否则使用默认值
+			let prompt = this.agentPrompt || '';
+			
+			// 确定模型来源
+			let model_source = 'xinference'; // 默认为本地Xinference模型
+			if (this.selectedLLM && this.llmModels && this.llmModels.length > 0) {
+				// 查找选中模型的信息
+				const selectedModel = this.llmModels.find(model => model.value === this.selectedLLM);
+				// 如果找到模型且有model_source字段，则使用该字段
+				if (selectedModel && selectedModel.model_source) {
+					model_source = selectedModel.model_source;
+				}
+			}
+			
+			let params = {
+				select_param: select_param,
+				chat_mode: this.$store.state.chat_mode,
+				custom_mode: custom_mode,  // 使用处理后的 custom_mode
+				conv_uid: this.$store.state.id,
+				user_input: this.inputContextCopy,
+				temperature: this.agentTemperature !== null ? this.agentTemperature : this.$store.state.temperature,
+				max_tokens: this.agentMaxTokens || 2000, // 添加max_tokens参数
+				user_id: userInfo.id,
+				template_define: prompt,
+				userInfo: userInfo,
+				user_secrecy: JSON.parse(
+					localStorage.getItem('userAllowResourceGradesChat')
+				),
+				tool_space_id: 1,
+				enable_tool: this.$store.state.tools.switchValue,
+				enable_web_search: this.enableWebSearch, // 添加联网检索参数
+				enable_thinking: this.enableDeepThink, // 添加深度思考参数
+				// 添加选中的大模型参数
+				model_uid: this.selectedLLM,
+				// 添加模型来源参数
+				model_source: model_source
+			};
+			console.log('Sending chat request with params:', params);
+			this.sendMessage('/api/v1/chat/completions', params, 'send');
+		},
+
+		/**
+		 * 根据对话模式设置底部输入框状态
+		 */
+		setInputStatus() {
+			const chat_mode = this.$store.state.chat_mode;
+			this.inputContext = this.$route.query.text;
+			this.chatMode = chat_mode;
+			switch (chat_mode) {
+				case 'chat_normal':
+					// this.$store.commit("SAVE_SELECTVALUE", val);
+					this.$store.commit('SAVE_TEMPERATURE', 0.9);
+					this.$store.commit('SAVE_SELECTEDINDEX', 0);
+					this.selectedIndex = 0;
+
+					if (this.inputContext) {
+						this.createChat();
+					}
+					break;
+				case 'chat_knowledge':
+					let value = this.$store.state.selectValue;
+					// 如果 value 是数组（多选），直接赋值；否则检查是否存在并转换为数组
+					if (Array.isArray(value)) {
+						this.selectValue = value;
+					} else if (value) {
+						let knowledge = this.$store.state.knowledge;
+						const exists = knowledge.some((obj) => obj.value === value);
+						if (exists) {
+							this.selectValue = [value];
+						}
+					} else {
+						this.selectValue = [];
+					}
+					// this.$store.commit("SAVE_SELECTVALUE", val);
+					this.$store.commit('SAVE_TEMPERATURE', 0.9);
+					this.$store.commit('SAVE_SELECTEDINDEX', 0);
+					this.selectedIndex = 0;
+					break;
+				case 'chat_document':
+					// this.$store.commit("SAVE_SELECTVALUE", val);
+					this.$store.commit('SAVE_TEMPERATURE', 0.7);
+					this.$store.commit('SAVE_SELECTEDINDEX', 1);
+					this.selectValue = '智能问答';
+					this.selectedIndex = 1;
+					break;
+				case 'chat_translate':
+					this.$store.commit('SAVE_SELECTVALUE', 'en');
+					this.selectValue = 'en';
+					this.$store.commit('SAVE_TEMPERATURE', 0.9);
+					this.$store.commit('SAVE_SELECTEDINDEX', 0);
+					this.selectedIndex = 0;
+					break;
+				case 'chat_with_db_execute':
+					// this.$store.commit("SAVE_SELECTVALUE", val);
+					this.$store.commit('SAVE_TEMPERATURE', 0.7);
+					this.$store.commit('SAVE_SELECTEDINDEX', 1);
+
+					this.selectedIndex = 1;
+					break;
+				case 'chat_excel':
+					this.$store.commit('SAVE_TEMPERATURE', 0.7);
+					this.$store.commit('SAVE_SELECTEDINDEX', 1);
+					this.selectValue = '表格问答';
+					this.selectedIndex = 1;
+					break;
+				case 'chat_dify':
+					// Dify智能体模式
+					this.$store.commit('SAVE_TEMPERATURE', 0.9);
+					this.$store.commit('SAVE_SELECTEDINDEX', 0);
+					this.selectedIndex = 0;
+					break;
+				default:
+					break;
+			}
+		},
+		/**
+		 * 返回首页
+		 */
+		toIndex() {
+			this.$router.push({
+				path: '/Transit',
+			});
+		},
+		/**
+		 *获取下拉框知识库列表 - 按需加载优化
+		 */
+		inquire() {
+			const mode = this.$store.state.chat_mode;
+
+			// 只在需要时才请求对应的参数列表
+			if (mode === 'chat_knowledge') {
+				// 知识库模式：只请求知识库列表
+				this.$store.dispatch('REQUEST_KNOWLEDGE_LIST');
+			} else if (mode === 'chat_with_db_execute') {
+				// 数据库问答模式：只请求数据库列表
+				this.$store.dispatch('REQUEST_SQL_LIST');
+			}
+			// chat_document、chat_normal、chat_translate 等模式不需要请求列表
+		},
+		/**
+		 * @description 处理知识库选择变化，实现 Auto 模式与其他知识库互斥
+		 * @param {Array} newValue - 新选择的知识库数组
+		 */
+		handleKnowledgeBaseChange(newValue) {
+			if (!Array.isArray(newValue) || newValue.length === 0) {
+				// 如果清空了所有选择，默认设置为 Auto
+				this.$nextTick(() => {
+					this.selectValue = ['Auto'];
+				});
+				return;
+			}
+
+			// 获取最后一次选择的值（用户刚刚点击的那个选项）
+			const lastSelected = newValue[newValue.length - 1];
+
+			if (lastSelected === 'Auto') {
+				// 如果选择了 Auto，移除其他所有选择，只保留 Auto
+				console.log('[知识库选择器] 选择了 Auto 模式，清除其他知识库选择');
+				this.$nextTick(() => {
+					this.selectValue = ['Auto'];
+				});
+			} else if (newValue.includes('Auto')) {
+				// 如果选择了其他知识库，且列表中有 Auto，则移除 Auto
+				console.log('[知识库选择器] 选择了具体知识库，移除 Auto 模式');
+				this.$nextTick(() => {
+					this.selectValue = newValue.filter(item => item !== 'Auto');
+				});
+			}
+			// 否则保持用户的多选
+		},
+		/**
+		 * 更改偏好：更有创造力=>0.9  ,更平衡=>0.7  ,更精确=>0.3
+		 * @params selectedIndex
+		 */
+		changePreference(selectedIndex) {
+			this.selectedIndex = selectedIndex;
+			this.$store.commit('SAVE_SELECTEDINDEX', selectedIndex);
+			this.temperature =
+				this.selectedIndex == 0 ? 0.9 : this.selectedIndex == 1 ? 0.7 : 0.3;
+			this.$store.commit('SAVE_TEMPERATURE', this.temperature);
+		},
+		
+	/** 
+     * 与智能体对话
+     */
+    async connectAgentEventSource() {
+      // 检查输入是否为空
+      if (!this.inputContextCopy.trim()) {
+        this.$message({
+          message: '请输入内容',
+          type: 'warning',
+        });
+        return false;
+      }
+      
+      // 添加用户消息到聊天记录
+      this.chatData.push({ context: this.inputContextCopy, role: 'human' });
+      
+      // 清空输入框
+      this.inputContext = '';
+      
+      try {
+        // 调用Vuex中的智能体对话方法
+        const response = await this.$store.dispatch('agent/chatWithAgent', {
+          agentId: this.agentId,
+          message: this.inputContextCopy,
+          conversationId: this.agentConversationId
+        });
+        
+        // 处理响应
+        if (response && response.data) {
+          // 如果返回了新的对话ID，保存它
+          if (response.data.conversation_id) {
+            this.agentConversationId = response.data.conversation_id;
+          }
+          
+          // 添加AI回复到聊天记录
+          // 检查是否有消息类型
+          if (response.data.message_type) {
+            // 新的消息格式
+            this.chatData.push({ 
+              id: Date.now(),
+              type: response.data.message_type,
+              content: response.data.answer || response.data.response || '抱歉，我没有理解您的问题。',
+              role: 'ai' 
+            });
+          } else {
+            // 旧的消息格式
+            this.chatData.push({ 
+              context: response.data.answer || response.data.response || '抱歉，我没有理解您的问题。',
+              role: 'ai' 
+            });
+          }
+        } else {
+          // 如果没有有效响应，显示错误消息
+          this.chatData.push({ 
+            context: '抱歉，我无法回答您的问题。请稍后再试。',
+            role: 'ai' 
+          });
+        }
+      } catch (error) {
+        console.error('与智能体对话失败:', error);
+        this.$message({
+          message: '与智能体对话失败: ' + (error.message || '未知错误'),
+          type: 'error',
+        });
+        
+        // 添加错误消息到聊天记录
+        this.chatData.push({ 
+          context: '抱歉，我在处理您的请求时遇到了问题。请稍后再试。',
+          role: 'ai' 
+        });
+      } finally {
+        // 滚动到最新消息
+        this.toScroll();
+      }
+    },
+		
+	/** 
+     * 与Dify应用对话 - 使用真实的Dify API流式响应
+     */
+    async connectAppEventSource() {
+      // 检查输入是否为空
+      if (!this.inputContextCopy.trim()) {
+        this.$message({
+          message: '请输入内容',
+          type: 'warning',
+        });
+        return false;
+      }
+      
+      // 添加用户消息到聊天记录
+      this.chatData.push({ context: this.inputContextCopy, role: 'human' });
+      
+      // 清空输入框
+      this.inputContext = '';
+      
+      try {
+        // 从Vuex获取Dify应用详情
+        const difyApp = this.$store.getters['agent/currentDifyApp'];
+        if (!difyApp) {
+          throw new Error('未找到Dify应用配置');
+        }
+        
+        // 导入Dify API
+        const { createDifyApiInstance, handleStreamResponse } = require('@shared/api/DifyClient');
+        
+        // 创建Dify客户端实例
+        const difyClient = createDifyApiInstance({
+          apiBase: difyApp.api_base || 'http://127.0.0.1/v1',
+          apiKey: difyApp.api_key,
+          user: JSON.parse(localStorage.getItem('userInfo')).username || 'default-user'
+        });
+        
+        // 准备文件参数（如果有上传的文件）
+        let files = [];
+        if (this.singleFile && this.singleFile.file_id) {
+          files = [{
+            type: this.getFileType(this.singleFile.filename || this.singleFile.name),
+            transfer_method: 'local_file',
+            upload_file_id: this.singleFile.file_id
+          }];
+        }
+        
+        // 准备请求参数
+        const params = {
+          query: this.inputContextCopy,
+          inputs: {},
+          files: files,
+          conversation_id: this.appConversationId,
+          user: difyClient.options.user,
+          response_mode: 'streaming'
+        };
+        
+        console.log('Sending Dify message with params:', params);
+        
+        // 创建空的AI消息
+        const aiMessage = { 
+          context: '',
+          role: 'ai',
+          id: null,
+          message_id: null,
+          conversation_id: null,
+          follow_up_questions: []
+        };
+        this.chatData.push(aiMessage);
+        
+        // 发送消息并处理流式响应
+        const response = await difyClient.sendMessage(params);
+        
+        // 处理流式响应
+        await handleStreamResponse(response, {
+          onMessage: (data) => {
+            // 更新最后一条AI消息的内容
+            const lastMessage = this.chatData[this.chatData.length - 1];
+            if (lastMessage.role === 'ai') {
+              lastMessage.context += data.answer || '';
+              lastMessage.message_id = data.message_id;
+              lastMessage.conversation_id = data.conversation_id;
+              
+              // 实时滚动到底部
+              this.$nextTick(() => {
+                this.toScroll();
+              });
+            }
+          },
+          onError: (error) => {
+            console.error('Dify流式响应错误:', error);
+            this.$message.error('消息发送失败: ' + error.message);
+            
+            // 更新最后一条消息为错误消息
+            const lastMessage = this.chatData[this.chatData.length - 1];
+            if (lastMessage.role === 'ai' && !lastMessage.context) {
+              lastMessage.context = '抱歉，我在处理您的请求时遇到了问题。请稍后再试。';
+            }
+          },
+          onEnd: (data) => {
+            console.log('Dify消息发送完成:', data);
+            
+            // 保存对话ID
+            if (data && data.conversation_id) {
+              this.appConversationId = data.conversation_id;
+            }
+            
+            // 更新最后一条消息的完整信息
+            const lastMessage = this.chatData[this.chatData.length - 1];
+            if (lastMessage.role === 'ai' && data) {
+              lastMessage.message_id = data.message_id;
+              lastMessage.conversation_id = data.conversation_id;
+              
+              // 处理建议问题
+              if (data.suggested_questions) {
+                lastMessage.follow_up_questions = data.suggested_questions;
+              }
+            }
+            
+            // 滚动到底部
+            this.$nextTick(() => {
+              this.toScroll();
+            });
+          }
+        });
+        
+      } catch (error) {
+        console.error('与Dify应用对话失败:', error);
+        this.$message({
+          message: '与Dify应用对话失败: ' + (error.message || '未知错误'),
+          type: 'error',
+        });
+        
+        // 更新或添加错误消息
+        const lastMessage = this.chatData[this.chatData.length - 1];
+        if (lastMessage.role === 'ai' && !lastMessage.context) {
+          lastMessage.context = '抱歉，我在处理您的请求时遇到了问题。请稍后再试。';
+        } else {
+          this.chatData.push({ 
+            context: '抱歉，我在处理您的请求时遇到了问题。请稍后再试。',
+            role: 'ai' 
+          });
+        }
+      } finally {
+        // 滚动到最新消息
+        this.toScroll();
+      }
+    },
+		
+		/**获取历史会话的接口
+		 * @param con_uid
+		 * @params user_id
+		 */
+		async requestChat_history_chat(params) {
+			history_chat(params).then((res) => {
+				this.chatData = res.data.data;
+				if (this.$store.state.chat_mode === 'chat_document') {
+					this.request_single_list();
+				}
+				this.$nextTick(() => {
+					this.loading = false;
+					this.toScroll();
+				});
+			});
+		},
+		/**
+		 * 对话滚动到最底部
+		 */
+		toScroll() {
+			this.$nextTick(() => {
+				if (
+					this.$refs.container &&
+					this.scrollContext !== this.$refs.container.scrollHeight
+				) {
+					this.scrollContext = this.$refs.container.scrollHeight;
+					this.$refs.container.scrollTop = this.$refs.container.scrollHeight;
+				}
+			});
+		},
+		/**
+		 * 对话中断
+		 */
+		preventChat() {
+			if (this.controller) {
+				this.controller.abort();
+				this.transferStatus = false;
+			}
+		},
+		/**
+		 * 发送对话接口
+		 */
+		async createChat() {
+			// 判断是否使用 Agentic RAG 模式
+			if (this.chatMode === 'chat_knowledge' && this.useAgenticRAG && this.inputContext.trim()) {
+				await this.sendMessageToAgenticRAG(this.inputContext.trim());
+				return;
+			}
+
+			//  判断是否使用Agent自动调用模式
+			if (this.chatMode === 'chat_knowledge' && this.enableAgentMode && this.inputContext.trim()) {
+				await this.sendMessageToAgent(this.inputContext.trim());
+				return;
+			}
+
+			// 原有的创建对话逻辑
+			// 检查是否有有效的会话 ID 和聊天模式
+			const hasValidSession =
+				this.$store.state.id && this.$store.state.chat_mode;
+			// 检查是否有有效的聊天模式和选择值
+			const hasValidModeAndValue =
+				this.$store.state.chat_mode && this.$store.state.selectValue;
+			// 检查是否为普通聊天模式
+			const isNormalChat = this.chatMode === 'chat_normal';
+
+			if (hasValidSession) {
+				// 在每次新对话开始时，清空系统日志
+				this.systemLogs = [];
+				this.isSystemProcessing = true;
+				this.connectEventSource();
+			} else if (hasValidModeAndValue || isNormalChat) {
+				if (this.$store.state.custom_mode) {
+					await this.requestChat_new_chat({
+						chat_mode: this.$store.state.chat_mode,
+						sys_code: this.$store.state.custom_mode,
+					});
+				} else {
+					await this.requestChat_new_chat({
+						chat_mode: this.$store.state.chat_mode,
+					});
+				}
+
+				this.refreshLeftList = true;
+				// 在每次新对话开始时，清空系统日志
+				this.systemLogs = [];
+				this.isSystemProcessing = true;
+				this.connectEventSource();
+			} else {
+				this.$message({
+					message: '请选择对话类型',
+					type: 'warning',
+				});
+			}
+		},
+		/**
+		 * 快捷键换行
+		 */
+		keyShift(e) {
+			if (e.keyCode == 13) {
+				if (e.shiftKey) {
+					let input = document.getElementById('inputBox');
+					let index = input.selectionStart;
+					this.inputContext =
+						this.inputContext.slice(0, index) +
+						'\n' +
+						this.inputContext.slice(index, this.inputContext.length);
+				} else {
+					this.createChat();
+				}
+			}
+		},
+		/** 开启新会话的接口
+		 * @params chat_mode
+		 * @params user_id
+		 */
+		async requestChat_new_chat(params) {
+			await new_chat(params).then((res) => {
+				if (res.data.success) {
+					this.$store.commit('SAVE_ROLE_ID', res.data.data.role_id);
+					this.$store.commit('SAVE_ID', res.data.data.conv_uid);
+					// 返回值chat_mode永远是normol,暂时不保存
+				}
+			});
+		},
+		/**
+		 * upload上传时,单文件的信息
+		 * @params {object} val 上传的file
+		 */
+		changeSingleFile(val) {
+			console.log('changeSingleFile called with val:', val);
+			if (val.status) {
+				this.singleFile = val;
+				this.singleFile.process_status = val.status;
+				this.singleFile.filename = val.name;
+				if (this.singleFile.process_status === 'uploadSuccess') {
+					bus.$emit('getHistoryList', true);
+					this.request_single_status(this.singleFile.file_id);
+				}
+			}
+		},
+		/**
+		 * 处理现代化文件上传
+		 */
+		handleModernFileUpload(file) {
+			// 添加日志输出，查看文件信息
+			console.log('handleModernFileUpload called with file:', file);
+			console.log('Current chat_mode:', this.$store.state.chat_mode);
+			console.log('Current id:', this.$store.state.id);
+			console.log('Current custom_mode:', this.$store.state.custom_mode);
+			
+			// 检查文件大小
+			if (!this.checkFileSize(file)) {
+				return false;
+			}
+			
+			this.singleFile = file;
+			this.singleDisabled = true;
+			
+			// 优化逻辑：如果当前对话模式是chat_document且已经有conv_uid，直接上传文件
+			if (this.$store.state.chat_mode === 'chat_document' && this.$store.state.id) {
+				console.log('Direct upload path: chat_document mode and id exists');
+				this.handleUpload(file);
+			} else {
+				console.log('Pre-upload check path: either not chat_document mode or no id');
+				this.preUploadCheck(file);
+			}
+		},
+		/**
+		 * 检查文件大小
+		 */
+		checkFileSize(file) {
+			const maxSize = window.project?.fileUpload?.maxSize || (50 * 1024 * 1024); // 默认50MB
+			const maxSizeMB = window.project?.fileUpload?.maxSizeMB || 50; // 默认50MB
+			
+			if (file.size > maxSize) {
+				this.$message.error(`文件大小不能超过 ${maxSizeMB}MB，当前文件大小为 ${(file.size / 1024 / 1024).toFixed(2)}MB，建议上传至知识库。`);
+				return false;
+			}
+			return true;
+		},
+		/**
+		 * 预上传检查
+		 */
+		async preUploadCheck(file) {
+			console.log('preUploadCheck called with file:', file);
+			
+			this.$bus.$emit("chatData", []);
+			
+			// 处理 custom_mode，如果是 'undefined' 字符串则传 null
+			let custom_mode = this.$store.state.custom_mode;
+			if (custom_mode === 'undefined' || (custom_mode && custom_mode.trim() === '')) {
+				custom_mode = null;
+			}
+			
+			let res = await new_chat({
+				chat_mode: this.$store.state.chat_mode,
+				sys_code: custom_mode,  // 使用处理后的 custom_mode
+				user_id: JSON.parse(localStorage.getItem("userInfo")).id,
+			});
+			console.log('new_chat response:', res);
+			
+			if (res && res.data.success) {
+				this.$store.commit("SAVE_ROLE_ID", res.data.data.role_id);
+				this.$store.commit("SAVE_ID", res.data.data.conv_uid);
+				console.log('Store after SAVE_ID:', this.$store.state.id);
+			}
+			
+			if (!this.$store.state.id) {
+				console.log('No id in store, returning');
+				return;
+			}
+			
+			this.handleUpload(file);
+		},
+		/**
+	 * 上传文件
+	 */
+	handleUpload(file) {
+		console.log('handleUpload called with file:', file);
+		console.log('Store id:', this.$store.state.id);
+		console.log('Store custom_mode:', this.$store.state.custom_mode);
+		
+		// 处理 custom_mode，如果是 'undefined' 字符串则传 null
+		let custom_mode = this.$store.state.custom_mode;
+		if (custom_mode === 'undefined' || (custom_mode && custom_mode.trim() === '')) {
+			custom_mode = null;
+		}
+		
+		// 显示进度条
+		this.showUploadProgress = true;
+		this.uploadProgress = 0;
+		
+		// 导入uploadSingle函数
+		const { uploadSingle } = require('@shared/request/requestChat');
+		
+		// 定义上传进度回调函数
+		const onUploadProgress = (progressEvent) => {
+			if (progressEvent.lengthComputable) {
+				const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+				this.uploadProgress = percentCompleted;
+			}
+		};
+		
+		uploadSingle(file, this.$store.state.id, custom_mode, onUploadProgress, this.$store.state.chat_mode)  // ✅ 传递 chat_mode 用于区分上传接口
+			.then((res) => {
+				console.log('uploadSingle response:', res);
+				if (res.data && res.data.success) {
+					file.status = "uploadSuccess";
+					file = { ...file, ...res.data.data };
+				} else {
+					file.status = "uploadFail";
+				}
+				this.singleFile = { ...file };
+				this.changeSingleFile(this.singleFile);
+			})
+			.catch((error) => {
+				console.error('uploadSingle error:', error);
+				file.status = "uploadFail";
+				this.singleFile = { ...file };
+			})
+			.finally(() => {
+				this.singleDisabled = false;
+				// 隐藏进度条
+				this.showUploadProgress = false;
+				this.uploadProgress = 0;
+			});
+	},
+		/**
+		 * 深度思考功能切换
+		 */
+		handleDeepThink() {
+			// 切换深度思考状态
+			this.enableDeepThink = !this.enableDeepThink;
+			if (this.enableDeepThink) {
+				this.$message.success('深度思考模式已开启');
+			} else {
+				this.$message.info('深度思考模式已关闭');
+			}
+		},
+		/**
+		 * 获取单文件的状态接口
+		 */
+		request_single_status(str) {
+			// 设置一个标志来控制轮询
+			this.pollingStatus = true;
+			
+			// 轮询配置
+			let retryCount = 0;
+			const maxRetries = 60; // 最大重试次数（约5分钟）
+			let baseInterval = 3000; // 基础轮询间隔3秒
+			let currentInterval = baseInterval;
+			const maxInterval = 30000; // 最大轮询间隔30秒
+			
+			const pollStatus = () => {
+				if (!this.pollingStatus) {
+					console.log('Polling stopped due to pollingStatus flag');
+					return; // 如果标志为false，则停止轮询
+				}
+				
+				// 检查重试次数
+				if (retryCount >= maxRetries) {
+					console.warn("文件状态轮询超过最大重试次数，停止轮询");
+					this.singleFile.process_status = 'FAILED';
+					this.pollingStatus = false;
+					this.singleDisabled = false;
+					return;
+				}
+				
+				console.log(`Polling file status (attempt ${retryCount + 1}/${maxRetries})`);
+				single_status(str).then(({ data }) => {
+					console.log('single_status response:', data);
+					// 请求成功，重置间隔和重试计数
+					retryCount = 0;
+					currentInterval = baseInterval;
+					
+					if (data.success && data.data) {
+						this.singleFile.process_status = data.data.status;
+						console.log('File status updated to:', this.singleFile.process_status);
+						
+						if (this.singleFile.process_status == 'PROCESSING' && this.chatData.length === 0) {
+							this.chatData = [
+								{
+									context: `文件《${this.singleFile.filename}》正在解析中，请稍后......`,
+									role: 'ai',
+								},
+							];
+						}
+						
+						if (this.singleFile.process_status == 'SUCCESS') {
+							console.log('File processing succeeded, checking custom_mode');
+							// 检查是否存在 custom_mode (且不为空字符串)
+							// 添加对 undefined 字符串的检查
+							if (this.$store.state.custom_mode && 
+							    typeof this.$store.state.custom_mode === 'string' && 
+							    this.$store.state.custom_mode !== 'undefined' &&
+							    this.$store.state.custom_mode.trim() !== '') {
+								console.log('File status SUCCESS - custom_mode check passed, showing generate buttons');
+								// 检查 chatData 中是否已经有 generate_custom 消息
+								const hasGenerateCustomMsg = this.chatData.some(msg => msg.role === 'generate_custom');
+								
+								if (!hasGenerateCustomMsg) {
+									// 如果没有 generate_custom 消息，则添加
+									this.chatData = [
+										{
+											context: `是否要根据文件《${this.singleFile.filename}》进行生成?`,
+											role: 'generate_custom',
+										},
+									];
+								}
+							} else {
+								console.log('File status SUCCESS - custom_mode check failed, checking chat_mode');
+
+								// ✅ 检查是否是 chat_excel 模式
+								if (this.$store.state.chat_mode === 'chat_excel') {
+									console.log('chat_excel mode detected - showing analysis button');
+									// 显示表格内容分析按钮
+									this.chatData = [
+										{
+											context: `文件《${this.singleFile.filename}》上传成功！`,
+											role: 'ai',
+											excel_analysis: true,  // 标记为 Excel 分析消息
+											file_id: this.singleFile.file_id
+										},
+									];
+								} else {
+									// 其他模式调用接口生成推荐问题
+									console.log('Other mode - requesting follow-up questions');
+									this.requestFollowUpQuestions();
+								}
+							}
+							// 成功后停止轮询
+							this.pollingStatus = false;
+						} else if (['PROCESSING', 'PENDING'].includes(this.singleFile.process_status)) {
+							// 如果状态还在处理中，则继续轮询
+							console.log(`File status is ${this.singleFile.process_status}, continuing polling`);
+							setTimeout(pollStatus, currentInterval);
+						} else {
+							// 其他状态（如FAILED），停止轮询
+							console.log(`File status is ${this.singleFile.process_status}, stopping polling`);
+							this.pollingStatus = false;
+						}
+					} else {
+						console.log('File status request failed or no data, stopping polling');
+						this.singleFile.process_status = 'FAILED';
+						// 失败后停止轮询
+						this.pollingStatus = false;
+					}
+					this.singleDisabled = false;
+				}).catch((error) => {
+					console.error("获取文件状态失败:", error);
+					retryCount++;
+					
+					// 处理不同类型的错误
+					if (error.response) {
+						const status = error.response.status;
+						if (status === 429) {
+							// 429 Too Many Requests - 使用指数退避
+							currentInterval = Math.min(currentInterval * 2, maxInterval);
+							console.warn(`请求频率过高(429)，延长轮询间隔至 ${currentInterval/1000} 秒`);
+						} else if (status >= 500) {
+							// 服务器错误 - 适度延长间隔
+							currentInterval = Math.min(currentInterval * 1.5, maxInterval);
+							console.warn(`服务器错误(${status})，延长轮询间隔至 ${currentInterval/1000} 秒`);
+						}
+					}
+					
+					// 如果未超过最大重试次数，继续轮询
+					if (retryCount < maxRetries && this.pollingStatus) {
+						console.log(`Retrying polling in ${currentInterval/1000} seconds`);
+						setTimeout(pollStatus, currentInterval);
+					} else {
+						// 超过重试次数或停止轮询
+						console.log('Max retries reached or polling stopped, setting file status to FAILED');
+						this.singleFile.process_status = 'FAILED';
+						this.pollingStatus = false;
+						this.singleDisabled = false;
+					}
+				});
+			};
+			
+			// 开始轮询
+			pollStatus();
+		},
+		/**
+		 * 获取单文件详情的接口
+		 */
+		request_single_list() {
+			console.log('request_single_list called');
+			single_list(this.$store.state.id).then((res) => {
+				console.log('single_list response:', res);
+				if (res.data.data.length > 0) {
+					this.singleFile = res.data.data[0];
+					console.log('singleFile updated:', this.singleFile);
+					let boo = ['FAILED', 'SUCCESS'].includes(
+						this.singleFile.process_status
+					);
+					if (
+						this.singleFile.process_status == 'SUCCESS' &&
+						this.chatData.length === 0
+					) {
+						if (this.$store.state.custom_mode && 
+							typeof this.$store.state.custom_mode === 'string' && 
+							this.$store.state.custom_mode !== 'undefined' &&
+							this.$store.state.custom_mode.trim() !== '') {
+							this.chatData = [
+								{
+									context: `是否要对根据《${this.singleFile.filename}》进行生成?`,
+									role: 'generate_custom',
+								},
+							];
+						} else {
+							this.chatData = [
+								{
+									context: `文件《${this.singleFile.filename}》解析完成。您可以开始提问了！`,
+									role: 'ai',
+								},
+							];
+						}
+					}
+					if (!boo) {
+						console.log('File status is not FAILED or SUCCESS, requesting status');
+						this.request_single_status(this.singleFile.file_id);
+					} else {
+						console.log('File status is FAILED or SUCCESS, enabling singleDisabled');
+						this.singleDisabled = false;
+					}
+				}
+			});
+		},
+		/**
+     * 生成按钮触发
+     */
+    OnGenerateCustom(fileId, convId, customMode, summary_level) {
+      // 处理 custom_mode，如果是 'undefined' 字符串则传 null
+      if (customMode === 'undefined' || (customMode && customMode.trim() === '')) {
+        customMode = null;
+      }
+      
+      const params = {
+        file_id: fileId,
+        conv_id: convId,
+        custom_mode: customMode,  // 使用处理后的 custom_mode
+        summary_level: summary_level // 添加生成模式参数
+      };
+      console.log('Sending generate custom request with params:', params);
+      this.sendMessage('/document/chat/file/generate_custom', params, 'generate_custom');
+    },
+		
+		/**
+		 * 追问问题点击处理
+		 */
+		onFollowUpQuestionClick(question) {
+			this.inputContext = question;
+			this.createChat();
+		},
+		
+		/**
+		 * 发送消息的接口(生成+正常对话)
+		 * @param url 接口的地址
+		 * @param params 接口携带的参数
+		 * @param type type=generate_custom时对应生成接口,type=send时对应普通发送消息的接口
+		 */
+		sendMessage(url, params, type) {
+			const controller = new AbortController();
+			const signal = controller.signal;
+			this.controller = controller;
+			let origin = '';
+			if (window.location.hostname == 'localhost') {
+				origin = 'http://192.168.48.128:5000';
+			} else {
+				origin = window.origin;
+			}
+			this.transferStatus = true;
+			const _this = this;
+			// ✅ 获取 JWT token 用于身份认证
+			const token = localStorage.getItem('token');
+			fetchEventSource(`${origin}${url}`, {
+				method: 'POST',
+				openWhenHidden: true,
+				signal,
+				headers: {
+					'Content-Type': 'application/json',
+					'Authorization': `Bearer ${token}`, // ✅ 添加 JWT 认证
+				},
+				body: JSON.stringify(params),
+				async onopen(response) {
+					if (response.ok) {
+						console.log('开始建立连接');
+						_this.transferStatus = true;
+					}
+				},
+				onmessage(event) {
+					const jsonData = JSON.parse(event.data);
+
+					// 处理 event: wait 事件，标记系统处理结束
+					if (event.event === 'wait') {
+						console.log('System processing finished, starting actual conversation');
+						_this.isSystemProcessing = false;
+						_this.isChatBegin = true;
+						return;
+					}
+
+					if (jsonData.content && event.event === 'message') {
+						// 简化系统日志处理逻辑
+						if (!_this.isChatBegin) {
+							// 检查是否为系统处理日志（在 wait 事件之前的所有消息）
+							const isSystemLog = _this.isSystemProcessing || (
+								jsonData.content.includes('**[进行中]**') || 
+								jsonData.content.includes('**[已完成]**') || 
+								jsonData.content.includes('🔄') ||
+								jsonData.content.includes('✅') ||
+								jsonData.content.includes('🔍') ||
+								jsonData.content.includes('🪄')
+							);
+
+							// 如果是系统处理日志，添加到系统日志数组
+							if (isSystemLog && _this.transferStatus) {
+								_this.systemLogs.push(jsonData.content.replace(/\n/g, '\n'));
+								_this.isSystemProcessing = true;
+								return;
+							}
+						}
+
+						// 处理不同消息类型的响应
+						if (jsonData.message_type) {
+							// 新的消息格式，包含消息类型
+							const message = {
+								id: Date.now(),
+								type: jsonData.message_type,
+								content: jsonData.content,
+								...jsonData
+							};
+							
+							_this.chatData.push({
+								...message,
+								role: 'ai'
+							});
+						} else if (type === 'generate_custom') {
+							let annexName = [],
+								tools = [],
+								followUpQuestions = [],
+								webSearchResults = [];
+							if (jsonData.relations && jsonData.relations.length > 0) {
+								annexName = jsonData.relations;
+							}
+							if (jsonData.tools && jsonData.tools.length > 0) {
+								tools = jsonData.tools;
+							}
+							if (jsonData.follow_up_questions && jsonData.follow_up_questions.length > 0) {
+								followUpQuestions = jsonData.follow_up_questions;
+							}
+							if (jsonData.web_search_results && jsonData.web_search_results.length > 0) {
+								webSearchResults = jsonData.web_search_results;
+								// 更新搜索结果面板
+								_this.updateWebSearchResults(webSearchResults);
+							}
+							_this.chatData = [
+								{
+									context: `请帮我根据《${_this.singleFile.filename}》文件内容进行生成。`,
+									role: 'human',
+								},
+								{
+									context: jsonData.content,
+									role: 'ai',
+									relations: annexName,
+									tools: tools,
+									follow_up_questions: followUpQuestions,
+									web_search_results: webSearchResults,
+								},
+							];
+						} else if (type === 'send') {
+							// 简化普通消息处理逻辑
+							let annexName = [],
+								tools = [],
+								followUpQuestions = [],
+								webSearchResults = [];
+							if (jsonData.relations && jsonData.relations.length > 0) {
+								annexName = jsonData.relations;
+							}
+							if (jsonData.tools && jsonData.tools.length > 0) {
+								tools = jsonData.tools;
+							}
+							if (jsonData.follow_up_questions && jsonData.follow_up_questions.length > 0) {
+								followUpQuestions = jsonData.follow_up_questions;
+							}
+							if (jsonData.web_search_results && jsonData.web_search_results.length > 0) {
+								webSearchResults = jsonData.web_search_results;
+								// 更新搜索结果面板
+								_this.updateWebSearchResults(webSearchResults);
+							}
+							// 判断是否为进度消息（包含特殊的进度标识）
+							const isProgressMessage = jsonData.content.includes('**[进行中]**') || 
+													 jsonData.content.includes('**[已完成]**') || 
+													 jsonData.content.includes('**[失败]**');
+							
+							// 确保始终有消息显示，即使在transferStatus为false时
+							if (_this.chatData && _this.chatData.length > 0) {
+								if (_this.transferStatus) {
+									// 如果是进度消息，检查最后一个消息是否也是进度消息
+									const lastMessage = _this.chatData[_this.chatData.length - 1];
+									const lastIsProgress = lastMessage.context && (
+										lastMessage.context.includes('**[进行中]**') || 
+										lastMessage.context.includes('**[已完成]**') || 
+										lastMessage.context.includes('**[失败]**')
+									);
+									
+									if (isProgressMessage && lastIsProgress) {
+										// 两个都是进度消息，替换最后一个（累积进度）
+										_this.chatData.splice(_this.chatData.length - 1, 1, {
+											context: jsonData.content.replace(/\\n/g, '\n'),
+											role: 'ai',
+											relations: annexName,
+											tools: tools,
+											follow_up_questions: followUpQuestions,
+											web_search_results: webSearchResults,
+										});
+									} else if (!isProgressMessage) {
+										// 当前消息不是进度消息（是实际回答），替换最后一个
+										_this.chatData.splice(_this.chatData.length - 1, 1, {
+											context: jsonData.content.replace(/\\n/g, '\n'),
+										role: 'ai',
+										relations: annexName,
+										tools: tools,
+										follow_up_questions: followUpQuestions,
+										web_search_results: webSearchResults,
+									});
+								} else {
+									// 否则添加新消息
+									_this.chatData.push({
+										context: jsonData.content.replace(/\\n/g, '\n'),
+										role: 'ai',
+										relations: annexName,
+										tools: tools,
+										follow_up_questions: followUpQuestions,
+										web_search_results: webSearchResults,
+									});
+								}
+							} else {
+								// 如果没有消息，添加第一条
+								_this.chatData.push({
+									context: jsonData.content.replace(/\\n/g, '\n'),
+									role: 'ai',
+									relations: annexName,
+									tools: tools,
+									follow_up_questions: followUpQuestions,
+									web_search_results: webSearchResults,
+								});
+							}
+							} else {
+								_this.chatData = [
+									{
+										context: jsonData.content,
+										role: 'ai',
+										relations: annexName,
+										tools: tools,
+										follow_up_questions: followUpQuestions,
+										web_search_results: webSearchResults,
+									},
+								];
+							}
+						}
+					}
+				},
+				onerror(e) {
+					console.log('onerror', e);
+					controller.abort();
+					_this.transferStatus = false;
+					throw new Error('Connection error, aborting');
+				},
+				onclose() {
+					if (_this.refreshLeftList) {
+						_this.refreshLeftList = false;
+						bus.$emit('getHistoryList', true);
+					}
+					_this.transferStatus = false;
+					controller.abort();
+				},
+			});
+		},
+
+		/**
+		 * 日志
+		 */
+		async logout() {
+			let username = JSON.parse(localStorage.getItem('userInfo')).username;
+			loginOutAndSetLog(username);
+			window.localStorage.clear();
+			this.$store.commit('SAVE_ID', '');
+			this.$router.push('/login');
+		},
+		/**生成文档步骤 */
+		nextStep() {
+			this.stepActive++;
+		},
+		handleFileChange(file, fileList) {
+			// This method is called when files are selected
+			this.testParams.templateFileList = fileList;
+		},
+		handleRemove(file, fileList) {
+			// This method is called when files are removed
+			this.testParams.templateFileList = fileList;
+		},
+		handleSoftwareChange(file, fileList) {
+			this.testParams.software_parameters = fileList;
+		},
+		handleSoftwareRemove(file, fileList) {
+			this.testParams.software_parameters = fileList;
+		},
+		handleEvaluationChange(file, fileList) {
+			this.testParams.evaluation_requirements = fileList;
+		},
+		handleEvaluationRemove(file, fileList) {
+			this.testParams.evaluation_requirements = fileList;
+		},
+		/**提交测试模板 */
+		async submitCase() {
+			this.nextStep();
+			const formData = new FormData();
+			formData.append(
+				'testcase_template',
+				this.testParams.templateFileList[0].raw
+			);
+
+			for (
+				let index = 0;
+				index < this.testParams.software_parameters.length;
+				index++
+			) {
+				const element = this.testParams.software_parameters[index];
+				formData.append('software_parameters', element.raw);
+			}
+			// console.log(this.testParams.evaluation_requirements);
+			formData.append(
+				'evaluation_requirements',
+				this.testParams.evaluation_requirements[0].raw
+			);
+			formData.append('past_testcases', this.testParams.past_testcases);
+			formData.append(
+				'software_reference_documents',
+				this.testParams.software_reference_documents
+			);
+			let loading;
+			const startLoading = (targetdq) => {
+				loading = this.$loading({
+					lock: true,
+					text: '文档生成中',
+					background: 'rgba(255, 255, 255, 1)',
+					target: document.querySelector(targetdq), // 设置加载动画区域
+				});
+			}
+			//关闭loading
+			const endLoading = () => {
+				loading.close();
+			}
+
+			try {
+				let res = await testcase(formData); // 发送请求并等待响应
+				let taskId = res.data.data.task_id; // 从响应中获取任务 ID
+				startLoading('#load-div');
+				// 检查任务状态的函数
+				const checkTaskStatus = async (taskId) => {
+					let statusResult = await testcase_status([taskId]); // 发送请求并等待响应
+					if (statusResult.data.data[0].task_status === 'RUNNING') {
+						// 如果状态为 false，则等待 10 秒后重试
+						setTimeout(() => checkTaskStatus(taskId), 10000);
+					} else {
+						// 如果状态为 true，则停止重试并更新 loading 状态
+						this.statusResult = statusResult.data.data[0];
+						endLoading();
+					}
+				};
+
+				// 开始检查任务状态
+				checkTaskStatus(taskId);
+			} catch (error) {
+				console.error('Error:', error);
+				// 处理错误，比如更新 UI 或显示错误消息
+			}
+		},
+		/**下载测试文档 */
+		downloadFile() {
+			// ✅ 使用共享的 fileDownload 函数替代硬编码路径
+			fileDownload(this.statusResult.task_result_file_id, '测试文档');
+		},
+		closeDialog() {
+			this.$refs['stepForm'].resetFields();
+			this.referenceDialogVisible = false;
+		},
+		
+		/**
+		 * 请求生成推荐问题
+		 */
+		async requestFollowUpQuestions() {
+			try {
+				// 导入 axios 或使用 fetch
+				const axios = require('axios');
+				
+				// 构造请求参数
+				const params = {
+				file_id: this.singleFile.file_id,
+				conv_id: this.$store.state.id,
+				n_chars: 1000
+				};
+				
+				console.log('Requesting follow-up questions with params:', params);
+				
+				// 发送 POST 请求
+				let origin = '';
+				if (window.location.hostname == 'localhost') {
+					origin = 'http://192.168.48.128:5000';
+				} else {
+					origin = window.origin;
+				}
+
+				// ✅ 获取 JWT token 用于身份认证
+				const token = localStorage.getItem('token');
+
+				const response = await axios.post(`${origin}/document/chat/file/follow-up-questions`, params, {
+					headers: {
+						'Authorization': `Bearer ${token}` // ✅ 添加 JWT 认证
+					}
+				});
+				
+				console.log('Follow-up questions response:', response.data);
+				
+				if (response.data.success) {
+					// 构造要显示的消息内容
+					let messageContent = `文件《${response.data.data.filename}》解析完成。`;
+					messageContent += "基于文档内容，您可能想问：";
+					
+					// 添加推荐问题
+					if (response.data.data.questions && response.data.data.questions.length > 0) {
+						response.data.data.questions.forEach((question, index) => {
+							messageContent += `${index + 1}. ${question}`;
+						});
+					} else {
+						messageContent += "暂无推荐问题。";
+					}
+					
+					// 将消息添加到 chatData
+					this.chatData = [
+						{
+						context: messageContent,
+						role: 'ai',
+						follow_up_questions: response.data.data.questions || []
+						},
+					];
+				} else {
+					// 如果请求不成功，显示错误消息
+					this.chatData = [
+						{
+							context: `文件《${this.singleFile.filename}》解析完成，但获取推荐问题失败：${response.data.err_msg || '未知错误'}`,
+							role: 'ai'
+						},
+					];
+				}
+			} catch (error) {
+				console.error('Error requesting follow-up questions:', error);
+				// 如果请求失败，显示错误消息
+				this.chatData = [
+					{
+						context: `文件《${this.singleFile.filename}》解析完成，但获取推荐问题时发生错误。`,
+						role: 'ai'
+					},
+				];
+			}
+		},
+
+		/**
+		 * 请求 Excel 表格内容分析
+		 */
+		async requestExcelAnalysis() {
+			try {
+				console.log('Requesting Excel analysis');
+
+				// 导入必要的模块
+				const { fetchEventSource } = require('@microsoft/fetch-event-source');
+
+				// 获取原点和 token
+				let origin = '';
+				if (window.location.hostname == 'localhost') {
+					origin = 'http://192.168.48.128:5000';
+				} else {
+					origin = window.origin;
+				}
+				const token = localStorage.getItem('token');
+
+				// 显示加载消息（带动态提��）
+				this.chatData = [
+					{
+						context: `🔄 正在分析表格《${this.singleFile.filename}》...\n\n这可能需要一些时间，请耐心等待...`,
+						role: 'ai',
+						analyzing: true  // 标记为分析中状态
+					}
+				];
+
+				// 构造流式响应的 AI 消息
+				const aiMessage = {
+					context: '',
+					role: 'ai'
+				};
+
+				let hasReceivedData = false;
+				let errorMessage = '';
+
+				// 发送 POST 请求并处理流式响应
+				await fetchEventSource(`${origin}/document/excel/chat/file/analysis`, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'Authorization': `Bearer ${token}`
+					},
+					body: JSON.stringify({
+						file_id: this.singleFile.file_id,
+						conv_id: this.$store.state.id
+					}),
+					async onopen(response) {
+						console.log('Excel analysis stream opened, status:', response.status);
+						if (response.ok) {
+							return;
+						}
+
+						// 处理非 200 响应
+						if (response.status >= 400) {
+							// 尝试解析错误响应
+							const errorData = await response.json().catch(() => null);
+							if (errorData) {
+								errorMessage = errorData.err_msg || `HTTP error! status: ${response.status}`;
+							} else {
+								errorMessage = `HTTP error! status: ${response.status}`;
+							}
+							throw new Error(errorMessage);
+						}
+					},
+					onmessage: (event) => {
+						console.log('Excel analysis message:', event.data);
+						hasReceivedData = true;
+
+						// 解析流式数据
+						if (event.data && event.data !== '[DONE]') {
+							try {
+								const data = JSON.parse(event.data);
+
+								// 检查是否有错误
+								if (data.error || data.err_msg) {
+									errorMessage = data.err_msg || data.error || '分析失败';
+									throw new Error(errorMessage);
+								}
+
+								// 累积内容
+								if (data.text) {
+									aiMessage.context += data.text;
+								} else if (data.content) {
+									aiMessage.context += data.content;
+								} else if (data.delta) {
+									aiMessage.context += data.delta;
+								}
+
+								// 更新显示
+								if (aiMessage.context) {
+									this.chatData = [{
+										context: aiMessage.context,
+										role: 'ai'
+									}];
+								}
+
+								// 滚动到底部
+								this.$nextTick(() => {
+									this.toScroll();
+								});
+							} catch (error) {
+								console.error('Error parsing Excel analysis message:', error);
+								if (error.message.includes('分析失败')) {
+									throw error;
+								}
+							}
+						}
+					},
+					onerror: (error) => {
+						console.error('Excel analysis stream error:', error);
+						// 抛出错误以便在 catch 块中处理
+						throw error;
+					},
+					onclose() {
+						console.log('Excel analysis stream closed');
+					}
+				});
+
+				// 检查是否收到了数据
+				if (!hasReceivedData && !errorMessage) {
+					throw new Error('未收到分析结果');
+				}
+
+			} catch (error) {
+				console.error('Error requesting Excel analysis:', error);
+
+				// 提取错误信息
+				let errorMsg = error.message || '未知错误';
+
+				// 如果错误对象包含响应信息，尝试提取更详细的错误
+				if (error.response) {
+					try {
+						const errorData = await error.response.json();
+						errorMsg = errorData.err_msg || errorData.message || errorMsg;
+					} catch (e) {
+						// JSON 解析失败，使用默认错误消息
+					}
+				}
+
+				// 显示错误消息
+				this.chatData = [
+					{
+						context: `❌ 分析表格时发生错误：\n\n${errorMsg}\n\n请稍后重试或联系管理员。`,
+						role: 'ai',
+						error: true
+					}
+				];
+
+				// 弹出错误提示
+				this.$message.error(`分析失败: ${errorMsg}`);
+
+				// 滚动到底部
+				this.$nextTick(() => {
+					this.toScroll();
+				});
+			}
+		},
+
+		/**
+		 * 处理表单提交
+		 */
+		handleFormSubmit(data) {
+			console.log('Form submitted:', data);
+			// 这里可以发送表单数据到后端
+			this.$message.success('表单已提交');
+		},
+		
+		/**
+		 * 处理消息反馈（点赞/点踩）
+		 */
+		handleMessageFeedback(data) {
+			console.log('Message feedback:', data);
+			// 这里可以发送反馈数据到后端
+			if (data.feedback === 'like') {
+				this.$message.success('已点赞');
+			} else if (data.feedback === 'dislike') {
+				this.$message.success('已点踩');
+			}
+		},
+		
+		/**
+		 * 处理语音输入
+		 */
+		handleSpeechInput(text) {
+			console.log('Speech input:', text);
+			// 将识别的文本添加到输入框
+			this.inputContext += text;
+			this.$message.success('语音输入成功');
+		},
+		
+		/**
+		 * 获取文件类型
+		 */
+		getFileType(fileName) {
+			if (!fileName) return 'document';
+			
+			const ext = fileName.split('.').pop().toLowerCase();
+			if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext)) {
+				return 'image';
+			} else if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext)) {
+				return 'audio';
+			} else if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'webm', 'mkv'].includes(ext)) {
+				return 'video';
+			} else if (['pdf', 'doc', 'docx', 'txt', 'rtf', 'odt'].includes(ext)) {
+				return 'document';
+			} else if (['xls', 'xlsx', 'csv', 'ods'].includes(ext)) {
+				return 'document'; // 表格文件也归类为文档
+			} else if (['ppt', 'pptx', 'odp'].includes(ext)) {
+				return 'document'; // 演示文件也归类为文档
+			} else {
+				return 'custom';
+			}
+		},
+		
+		/**
+		 * 加载大模型列表
+		 */
+		async loadLLMModels() {
+			try {
+				const response = await getAllLLMModels();
+				
+				// 根据实际返回的数据结构进行处理
+				// 从您提供的数据看，API响应结构是 { data: [...], status: 200, ... }
+				const models = response.data || response;
+				
+				if (Array.isArray(models)) {
+					// 处理不同类型的模型数据
+					this.llmModels = models.map(model => {
+						// 对于代理模型（包含proxy_server_url字段）
+						if (model.proxy_server_url) {
+							// 确定代理模型来源
+							let model_source = model.model_source;
+							
+							return {
+								value: model.model_uid,
+								label: `${model.model_uid} (${model.proxy_llm_backend})`,
+								model_source: model_source
+							};
+						} 
+						// 对于本地模型
+						else {
+							// 使用更详细的标签信息
+							const label = model.model_name ? 
+								`${model.model_uid} (${model.model_name})` : 
+								(model.model_type ? 
+									`${model.model_uid} (${model.model_type})` : 
+									model.model_uid);
+							return {
+								value: model.model_uid,
+								label: label,
+								model_source: 'xinference'  // 本地Xinference模型
+							};
+						}
+					});
+					
+					// 如果有可用模型，默认选择第一个，除非用户之前已选择且该选择仍然有效
+					if (this.llmModels.length > 0) {
+						// 从 localStorage 加载上次选择的大模型
+						const lastSelectedLLM = localStorage.getItem('lastSelectedLLM');
+						
+						// 检查保存的选择是否在当前可用模型列表中
+						const isLastSelectedValid = lastSelectedLLM && 
+							this.llmModels.some(model => model.value === lastSelectedLLM);
+						
+						// 如果保存的选择有效，则使用它；否则默认选择第一个模型
+						if (isLastSelectedValid) {
+							this.selectedLLM = lastSelectedLLM;
+						} else {
+							// 默认选择第一个模型
+							this.selectedLLM = this.llmModels[0].value;
+							// 同时更新localStorage
+							localStorage.setItem('lastSelectedLLM', this.selectedLLM);
+						}
+					}
+				}
+			} catch (error) {
+				console.error('加载大模型列表失败:', error);
+				this.$message.error('加载大模型列表失败');
+			}
+		},
+		
+		/**
+		 * 处理大模型选择变化
+		 */
+		handleLLMChange(value) {
+			// 保存选择到 localStorage
+			localStorage.setItem('lastSelectedLLM', value);
+			this.selectedLLM = value;
+			console.log('大模型选择已更新:', value);
+		},
+
+		/**
+		 * 更新网络搜索结果
+		 */
+		updateWebSearchResults(results) {
+			if (results && results.length > 0) {
+				this.currentWebSearchResults = results;
+				this.showSearchResults = true;
+				this.searchResultsCollapsed = false;
+			}
+		},
+
+		/**
+		 * 格式化结果URL
+		 */
+		formatResultUrl(url) {
+			try {
+				// 处理文件URL格式
+				if (url.startsWith('ftp://')) {
+					const parts = url.split('/');
+					return `${parts[2]}/.../` + parts[parts.length - 1];
+				}
+
+				const urlObj = new URL(url);
+				return `${urlObj.hostname}${urlObj.pathname.length > 40 ? urlObj.pathname.substring(0, 40) + '...' : urlObj.pathname}`;
+			} catch (e) {
+				return url;
+			}
+		},
+
+		/**
+		 * 格式化结果日期
+		 */
+		formatResultDate(dateString) {
+			if (!dateString) return '';
+
+			try {
+				const date = new Date(dateString);
+				return date.toLocaleDateString('zh-CN');
+			} catch (e) {
+				return dateString;
+			}
+		},
+
+		/**
+		 * 获取结果类型样式类
+		 */
+		getResultTypeClass(result) {
+			const type = this.determineDocType(result);
+			return `type-${type}`;
+		},
+
+		/**
+		 * 获取结果类型名称
+		 */
+		getResultType(result) {
+			const typeMap = {
+				'pdf': 'PDF文档',
+				'doc': 'Word文档',
+				'xls': 'Excel表格',
+				'ppt': '演示文稿',
+				'txt': '文本文件',
+				'html': '网页'
+			};
+			return typeMap[this.determineDocType(result)] || '文档';
+		},
+
+		/**
+		 * 确定文档类型
+		 */
+		determineDocType(item) {
+			// 根据文件名和路径判断文档类型
+			const fileName = item.file || item.title || '';
+			const path = item.path || item.link || '';
+			const fullPath = (path + '/' + fileName).toLowerCase();
+
+			if (fullPath.endsWith('.pdf')) return 'pdf';
+			if (fullPath.endsWith('.doc') || fullPath.endsWith('.docx')) return 'doc';
+			if (fullPath.endsWith('.xls') || fullPath.endsWith('.xlsx')) return 'xls';
+			if (fullPath.endsWith('.ppt') || fullPath.endsWith('.pptx')) return 'ppt';
+			if (fullPath.endsWith('.txt')) return 'txt';
+
+			return 'html'; // 默认为HTML
+		},
+
+		/**
+		 * 下载文件
+		 */
+		async downloadFile(result) {
+			if (!result.link) {
+				this.$message.error('文件链接不存在');
+				return;
+			}
+
+			try {
+				// 确定请求的来源
+				let origin = '';
+				if (window.location.hostname === 'localhost') {
+					origin = 'http://192.168.48.128:5000';
+				} else {
+					origin = window.origin;
+				}
+
+				// 使用 FormData 传递参数
+				const formData = new FormData();
+				formData.append("doc_ftp_link", result.link);
+
+				// ✅ 获取 JWT token 用于身份认证
+				const token = localStorage.getItem('token');
+
+				// 调用 ftp_download 接口
+				const response = await fetch(`${origin}/knowledge/document/ftp_download`, {
+					method: 'POST',
+					headers: {
+						'Authorization': `Bearer ${token}` // ✅ 添加 JWT 认证
+					},
+					body: formData
+				});
+
+				if (response.ok) {
+					const responseData = await response.json();
+
+					if (responseData.success && responseData.data && responseData.data.download_url) {
+						// 使用返回的 download_url 进行下载
+						const downloadUrl = responseData.data.download_url;
+						const fileName = responseData.data.filename || result.file || result.title || 'download';
+
+						// 创建下载链接并触发下载
+						const link = document.createElement('a');
+						link.href = downloadUrl;
+						link.download = fileName;
+						link.target = '_blank';
+						document.body.appendChild(link);
+						link.click();
+						document.body.removeChild(link);
+
+						this.$message.success('文件下载成功');
+					} else {
+						this.$message.error(`下载失败: ${responseData.err_msg || '获取下载链接失败'}`);
+					}
+				} else {
+					const errorData = await response.json();
+					this.$message.error(`下载失败: ${errorData.message || '未知错误'}`);
+				}
+			} catch (error) {
+				console.error('下载文件时出错:', error);
+				this.$message.error(`下载失败: ${error.message}`);
+			}
+		},
+
+		/**
+		 * 处理工具选择
+		 * @param {Object} tool - 被选中的工具对象
+		 */
+		async handleToolSelected(tool) {
+			try {
+				console.log('工具被选中:', tool.name);
+
+				// 隐藏工具推荐
+				this.showToolRecommendation = false;
+
+				// 构建工具参数
+				const params = this.buildToolParams(tool);
+
+				if (!params) {
+					this.$message.warning('无法构建工具参数，请检查输入');
+					return;
+				}
+
+				// 调用工具
+				this.$message.info(`正在调用工具: ${tool.name}`);
+				const result = await this.$store.dispatch('knowledgeTools/callTool', {
+					toolName: tool.name,
+					params: params
+				});
+
+				// 将工具结果格式化为消息并添加到对话中
+				const resultMessage = this.formatToolResultMessage(tool, result);
+				this.chatData.push(resultMessage);
+
+				// 滚动到底部
+				this.$nextTick(() => {
+					this.toScroll();
+				});
+
+				this.$message.success('工具调用成功');
+			} catch (error) {
+				console.error('工具调用失败:', error);
+				this.$message.error(`工具调用失败: ${error.message || '未知错误'}`);
+			}
+		},
+
+		/**
+		 * 根据工具类型构建参数
+		 * @param {Object} tool - 工具对象
+		 * @returns {Object|null} - 工具参数对象
+		 */
+		buildToolParams(tool) {
+			const toolName = tool.name;
+			const userInput = this.inputContext.trim();
+			const selectedSpaces = Array.isArray(this.selectValue) ? this.selectValue : [this.selectValue];
+
+			// 根据不同工具类型构建参数
+			switch (toolName) {
+				case 'list_knowledge_spaces':
+					// 列出知识库不需要参数
+					return {};
+
+				case 'search_documents_by_metadata':
+					// 文档搜索需要 space_name 和查询参数
+					if (selectedSpaces.length === 0 || selectedSpaces[0] === '') {
+						return null;
+					}
+					return {
+						space_name: selectedSpaces[0], // 使用第一个选中的知识库
+						query: userInput,  // ✅ 修正: 使用 query 参数
+						search_fields: ["title", "summary", "keywords"], // 搜索字段
+						top_k: 10
+					};
+
+				case 'search_blocks':
+					// 内容检索需要 space_name 和 query
+					if (selectedSpaces.length === 0 || selectedSpaces[0] === '') {
+						return null;
+					}
+					return {
+						space_name: selectedSpaces[0],
+						query: userInput,
+						top_k: 5
+					};
+
+				case 'get_document_detail':
+					// 文档详情需要 space_name 和 doc_id
+					// 这里简化处理，实际应该从用户输入解析 doc_id
+					if (selectedSpaces.length === 0 || selectedSpaces[0] === '') {
+						return null;
+					}
+					// 尝试从输入中提取 doc_id（简单的启发式方法）
+					const docIdMatch = userInput.match(/\b[a-f0-9]{24}\b/i);
+					if (!docIdMatch) {
+						this.$message.warning('请在输入中包含有效的文档ID');
+						return null;
+					}
+					return {
+						space_name: selectedSpaces[0],
+						doc_id: docIdMatch[0]
+					};
+
+				case 'retrieve_knowledge':
+					// 智能检索需要 query 和可选的 space_names
+					const spaceNames = selectedSpaces.includes('Auto') ? [] : selectedSpaces;
+					return {
+						query: userInput,
+						space_names: spaceNames,
+						top_k: 5
+					};
+
+				default:
+					console.warn('未知的工具类型:', toolName);
+					return null;
+			}
+		},
+
+		/**
+		 * 将工具结果格式化为对话消息
+		 * @param {Object} tool - 工具对象
+		 * @param {Object} result - 工具执行结果
+		 * @returns {Object} - 格式化的消息对象
+		 */
+		formatToolResultMessage(tool, result) {
+			let contextText = `📊 工具调用结果：${tool.name}\n\n`;
+
+			if (result.success && result.data) {
+				// 根据工具类型格式化结果
+				switch (tool.name) {
+					case 'list_knowledge_spaces':
+						contextText += `找到 ${result.data.spaces?.length || 0} 个知识库：\n`;
+						result.data.spaces?.forEach((space, index) => {
+							contextText += `${index + 1}. ${space.display_name} (${space.doc_count} 个文档)\n`;
+						});
+						break;
+
+					case 'search_documents_by_metadata':
+						contextText += `找到 ${result.data.documents?.length || 0} 个相关文档：\n`;
+						result.data.documents?.forEach((doc, index) => {
+							contextText += `${index + 1}. ${doc.doc_name} (相关度: ${(doc.score * 100).toFixed(0)}%)\n`;
+						});
+						break;
+
+					case 'search_blocks':
+						contextText += `找到 ${result.data.blocks?.length || 0} 个相关内容块：\n`;
+						result.data.blocks?.forEach((block, index) => {
+							contextText += `${index + 1}. ${block.content.substring(0, 100)}...\n`;
+						});
+						break;
+
+					case 'get_document_detail':
+						contextText += `文档名称: ${result.data.doc_name}\n`;
+						contextText += `摘要: ${result.data.summary || '无'}\n`;
+						contextText += `关键词: ${result.data.keywords?.join(', ') || '无'}\n`;
+						break;
+
+					case 'retrieve_knowledge':
+						contextText += `使用策略: ${result.data.strategy_used}\n`;
+						contextText += `候选文档: ${result.data.candidate_documents?.length || 0} 个\n`;
+						contextText += `检索内容块: ${result.data.retrieved_blocks?.length || 0} 个\n`;
+						if (result.data.performance) {
+							contextText += `总耗时: ${result.data.performance.total_time_ms}ms\n`;
+						}
+						break;
+
+					default:
+						contextText += JSON.stringify(result.data, null, 2);
+				}
+			} else {
+				contextText += `❌ 调用失败: ${result.error || result.err_msg || '未知错误'}`;
+			}
+
+			return {
+				context: contextText,
+				role: 'ai',
+				tool_result: result,  // 保存原始结果供后续使用
+				tool_name: tool.name  // 保存工具名称
+			};
+		},
+
+		/**
+		 * ===== Agent自动工具调用相关方法 =====
+		 */
+
+		/**
+		 * 发送消息给Agent (自动判断并调用工具)
+		 * @param {string} userMessage - 用户消息
+		 */
+		async sendMessageToAgent(userMessage) {
+			try {
+				// 检查是否选择了模型
+				if (!this.selectedLLM) {
+					this.$message.warning('请先选择一个大模型');
+					return;
+				}
+
+				// 获取选中模型的信息
+				const selectedModel = this.llmModels.find(model => model.value === this.selectedLLM);
+				let model_source = null;
+				if (selectedModel && selectedModel.model_source) {
+					model_source = selectedModel.model_source;
+				}
+
+				// 1. 添加用户消息到聊天记录
+				this.chatData.push({
+					context: userMessage,
+					role: 'user'
+				});
+				this.inputContext = '';
+				this.toScroll();
+
+				// 2. 添加AI思考状态消息
+				const aiMessageIndex = this.chatData.length;
+				this.chatData.push({
+					context: '正在思考...',
+					role: 'ai',
+					agent_status: 'thinking'
+				});
+				this.agentMessageIndex = aiMessageIndex;
+				this.toScroll();
+
+				// 3. 调用Agent API，传递模型参数
+				const { data } = await invokeAgent({
+					message: userMessage,
+					thread_id: this.currentThreadId,  // 保持会话连续性
+					model_uid: this.selectedLLM,      // 传递选中的模型
+					model_source: model_source         // 传递模型来源
+				});
+
+				// 4. 保存线程ID (后端直接返回字段，不包装在 results 中)
+				if (data.thread_id) {
+					this.currentThreadId = data.thread_id;
+				}
+
+				// 5. 处理响应 (后端直接返回字段，不包装在 success/results 中)
+				if (data.status === 'interrupted') {
+					// Agent需要调用工具,等待批准
+					this.handleToolApprovalNeeded(aiMessageIndex, data);
+				} else if (data.status === 'completed') {
+					// 直接完成,显示回复
+					this.$set(this.chatData, aiMessageIndex, {
+						context: data.message,
+						role: 'ai',
+						agent_status: 'completed'
+					});
+					this.toScroll();
+				} else {
+					// 未知状态
+					throw new Error(`未知的Agent状态: ${data.status}`);
+				}
+			} catch (error) {
+				console.error('Agent调用失败:', error);
+				// 更新消息为错误状态
+				this.$set(this.chatData, this.agentMessageIndex, {
+					context: `❌ Agent调用失败: ${error.message}`,
+					role: 'ai',
+					agent_status: 'error'
+				});
+				this.$message.error('Agent调用失败: ' + error.message);
+				this.toScroll();
+			}
+		},
+
+		/**
+		 * 处理需要工具批准的情况
+		 * @param {number} messageIndex - 消息索引
+		 * @param {Object} agentResponse - Agent响应
+		 */
+		handleToolApprovalNeeded(messageIndex, agentResponse) {
+			// 保存待批准的工具调用信息
+			this.pendingToolCall = {
+				messageIndex,
+				threadId: agentResponse.thread_id,
+				toolInfo: agentResponse.pending_tool_call
+			};
+
+			// 更新消息状态为"等待批准"
+			this.$set(this.chatData, messageIndex, {
+				context: `Agent请求调用工具: ${agentResponse.pending_tool_call.tool}`,
+				role: 'ai',
+				agent_status: 'waiting_approval',
+				tool_info: agentResponse.pending_tool_call
+			});
+			this.toScroll();
+		},
+
+		/**
+		 * 批准工具调用
+		 * @param {Object} editedArgs - 可选的编辑后参数
+		 */
+		async handleApproveToolCall(editedArgs = null) {
+			if (!this.pendingToolCall) {
+				this.$message.warning('没有待批准的工具调用');
+				return;
+			}
+
+			try {
+				const { messageIndex, threadId } = this.pendingToolCall;
+
+				// 更新为执行中状态
+				this.$set(this.chatData, messageIndex, {
+					context: '正在执行工具调用...',
+					role: 'ai',
+					agent_status: 'executing'
+				});
+				this.toScroll();
+
+				// 调用批准API
+				const { data } = await approveToolCall({
+					thread_id: threadId,
+					edited_args: editedArgs
+				});
+
+				// 处理响应 (后端直接返回字段，不包装在 success/results 中)
+				if (data.status === 'completed') {
+					// 更新为完成状态
+					this.$set(this.chatData, messageIndex, {
+						context: data.message,
+						role: 'ai',
+						agent_status: 'completed'
+					});
+					this.toScroll();
+				} else {
+					throw new Error(`批准工具调用失败: 未知状态 ${data.status}`);
+				}
+
+				// 清空待批准状态
+				this.pendingToolCall = null;
+				this.agentMessageIndex = null;
+			} catch (error) {
+				console.error('批准工具调用失败:', error);
+				this.$message.error('批准工具调用失败: ' + error.message);
+			}
+		},
+
+		/**
+		 * 拒绝工具调用
+		 */
+		async handleRejectToolCall() {
+			if (!this.pendingToolCall) {
+				this.$message.warning('没有待批准的工具调用');
+				return;
+			}
+
+			try {
+				const { messageIndex, threadId } = this.pendingToolCall;
+
+				// 调用拒绝API
+				const { data } = await rejectToolCall({
+					thread_id: threadId
+				});
+
+				// 处理响应 (后端直接返回字段，不包装在 success/results 中)
+				if (data.status === 'completed') {
+					// 更新消息
+					this.$set(this.chatData, messageIndex, {
+						context: data.message,
+						role: 'ai',
+						agent_status: 'rejected'
+					});
+					this.toScroll();
+				} else {
+					throw new Error(`拒绝工具调用失败: 未知状态 ${data.status}`);
+				}
+
+				// 清空待批准状态
+				this.pendingToolCall = null;
+				this.agentMessageIndex = null;
+			} catch (error) {
+				console.error('拒绝工具调用失败:', error);
+				this.$message.error('拒绝工具调用失败: ' + error.message);
+			}
+		},
+
+		/**
+		 * 处理Agentic RAG模式切换
+		 */
+		handleAgenticRAGModeChange(enabled) {
+			if (enabled) {
+				this.$message({
+					message: '已启用Agentic RAG模式 - 系统会自动优化检索质量',
+					type: 'success'
+				});
+				// 禁用普通Agent模式
+				this.enableAgentMode = false;
+			} else {
+				this.$message({
+					message: '已切换回标准RAG模式',
+					type: 'info'
+				});
+			}
+		},
+
+		/**
+		 * 发送消息给Agentic RAG
+		 * @param {string} userMessage - 用户消息
+		 */
+		async sendMessageToAgenticRAG(userMessage) {
+			try {
+				// 检查是否选择了模型
+				if (!this.selectedLLM) {
+					this.$message.warning('请先选择一个大模型');
+					return;
+				}
+
+				// 获取选中模型的信息
+				const selectedModel = this.llmModels.find(model => model.value === this.selectedLLM);
+				let model_source = null;
+				if (selectedModel && selectedModel.model_source) {
+					model_source = selectedModel.model_source;
+				}
+
+				// 获取选中的知识库
+				let space_names = [];
+				if (this.selectValue && Array.isArray(this.selectValue) && this.selectValue.length > 0) {
+					// 过滤掉 'Auto' 选项
+					space_names = this.selectValue.filter(name => name !== 'Auto');
+				}
+
+				// 1. 添加用户消息到聊天记录
+				this.chatData.push({
+					context: userMessage,
+					role: 'user'
+				});
+				this.inputContext = '';
+				this.toScroll();
+
+				// 2. 添加AI思考状态消息
+				const aiMessageIndex = this.chatData.length;
+				this.chatData.push({
+					context: '正在智能检索和分析...',
+					role: 'ai',
+					agentic_rag_status: 'thinking',
+					iterations: 0,
+					relevance_score: 0
+				});
+				this.agenticRAGLoading = true;
+				this.toScroll();
+
+				// 3. 调用Agentic RAG API
+				const { data } = await queryAgenticRAG({
+					query: userMessage,
+					space_names: space_names,
+					model_uid: this.selectedLLM,
+					model_source: model_source,
+					max_iterations: this.agenticRAGMaxIterations,
+					relevance_threshold: this.agenticRAGRelevanceThreshold
+				});
+
+				this.agenticRAGLoading = false;
+				this.agenticRAGResult = data;
+
+				// 4. 构建丰富的响应信息
+				let responseText = data.answer;
+
+				// 添加优化信息（如果经过了迭代）
+				if (data.iterations > 1) {
+					responseText += '\n\n---\n';
+					responseText += `📊 **智能优化信息**\n`;
+					responseText += `• 迭代次数: ${data.iterations}\n`;
+					responseText += `• 最终相关性评分: ${(data.final_relevance_score * 100).toFixed(0)}%\n`;
+
+					if (data.final_query !== userMessage) {
+						responseText += `• 优化后的查询: "${data.final_query}"\n`;
+					}
+				}
+
+				// 5. 更新AI消息
+				this.$set(this.chatData, aiMessageIndex, {
+					context: responseText,
+					role: 'ai',
+					agentic_rag_status: 'completed',
+					iterations: data.iterations,
+					relevance_score: data.final_relevance_score,
+					final_query: data.final_query,
+					retrieval_history: data.retrieval_history,
+					raw_response: data
+				});
+
+				this.toScroll();
+
+				// 6. 如果迭代次数>1，显示提示
+				if (data.iterations > 1) {
+					this.$message({
+						message: `经过 ${data.iterations} 次优化，相关性评分提升至 ${(data.final_relevance_score * 100).toFixed(0)}%`,
+						type: 'success',
+						duration: 3000
+					});
+				}
+
+			} catch (error) {
+				console.error('Agentic RAG查询失败:', error);
+
+				this.agenticRAGLoading = false;
+
+				// 更新为错误状态
+				if (this.chatData.length > 0) {
+					const lastIndex = this.chatData.length - 1;
+					this.$set(this.chatData, lastIndex, {
+						context: `❌ Agentic RAG查询失败: ${error.message || '未知错误'}`,
+						role: 'ai',
+						agentic_rag_status: 'error'
+					});
+				}
+
+				this.$message.error('Agentic RAG查询失败，请重试');
+			}
+		}
+	},
+	beforeDestroy() {
+	// 停止文件状态轮询
+		this.pollingStatus = false;
+
+		this.chatData = [];
+		this.$store.commit('SAVE_ID', '');
+
+		// 组件销毁时关闭搜索结果面板
+		this.showSearchResults = false;
+		this.currentWebSearchResults = [];
+		this.searchResultsCollapsed = false;
+
+		// this.$store.commit("SAVE_CHAT_MODE", "");
+		// 重置 selectValue，根据当前聊天模式决定默认值
+		if (this.$store.state.chat_mode === 'chat_knowledge') {
+			this.selectValue = ['Auto']; // 默认使用自动选择模式
+		} else {
+			this.selectValue = '';
+		}
+	},
+};
+</script>
+
+<style lang="scss" scoped>
+.chatWindow-wrapper {
+	display: flex;
+	height: 100%;
+	width: 100%;
+
+
+}
+
+.left-chat-container {
+	flex-shrink: 0;
+	height: 100%;    
+	max-width: 280px;
+	background: #fff;
+	border-right: 1px solid #e5e7eb;
+}
+
+.chatWindow {
+	height: 100%;
+	width: 100%;
+	display: flex;
+	flex-flow: column nowrap;
+	align-items: center;
+	position: relative; /* 添加相对定位，让子元素的绝对定位相对于此容器 */
+
+
+	.model-select-button {
+		position: absolute;
+		top: 22px; /* 调整距离顶部的距离 */
+		left: 20px;
+		FONT-WEIGHT: 200;
+		z-index: 10;
+	}
+
+	.chatWindow-show {
+		height: 80%;
+		width: 96%;
+		overflow-y: auto;
+		overflow-x: auto;
+		scroll-behavior: smooth;
+
+		> div:nth-child(1) {
+			position: sticky;
+			top: 0px;
+			z-index: 100;
+			background-color: #ffffff;
+		}
+
+		ul {
+			width: 432px;
+			height: 48px;
+			line-height: 48px;
+			margin: auto;
+			list-style-type: none;
+			display: flex;
+			justify-content: space-between;
+			flex-wrap: nowrap;
+			flex-direction: row;
+
+			@media screen and (max-width: 900px) {
+				width: 280px;
+			}
+
+			> li {
+				width: 128px;
+				text-align: center;
+				border-radius: 5px;
+				font-size: 16px;
+				border: 1px solid #d9d9d9;
+				cursor: pointer;
+
+				@media screen and (max-width: 900px) {
+					width: 90px;
+				}
+			}
+		}
+
+		.point {
+			position: absolute;
+			right: 20px;
+			top: 20px;
+			cursor: pointer;
+			display: flex;
+			flex-flow: row nowrap;
+			justify-content: center;
+			align-items: center;
+
+			.el-switch {
+				margin-right: 10px;
+			}
+		}
+	}
+
+	.chatWindow-answer {
+		width: 100%;
+		height: 86%;
+	}
+
+	.translate {
+		::v-deep .el-select {
+			width: calc(100% - 90px);
+		}
+	}
+
+	.single-file {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(160px, 12%));
+		grid-gap: 10px;
+		overflow-y: scroll;
+		max-height: 100px;
+		padding: 10px 0;
+		
+		li {
+			display: flex;
+			list-style: none;
+			flex-wrap: nowrap;
+			align-items: center;
+			border: 1px solid #cecdcd;
+			border-radius: 4px;
+			padding: 2px;
+			background-color: #f7fdeb;
+
+			.single-icon {
+				padding-right: 10px;
+			}
+
+			.single-name {
+				font-size: 12px;
+				font-weight: lighter;
+
+				.title {
+					display: -webkit-box;
+					-webkit-box-orient: vertical;
+					-webkit-line-clamp: 1;
+					line-clamp: 1;
+					overflow: hidden;
+				}
+
+				.status-ready {
+					color: #9c9c9c;
+				}
+
+				.status-uploading,
+				.status-PROCESSING,
+				.status-PENDING {
+					color: #2972ff;
+				}
+
+				.status-uploadSuccess,
+				.status-SUCCESS {
+					color: #00ba38;
+				}
+
+				.status-uploadFail,
+				.status-FAILED,
+				.status-MISSING {
+					color: #d30101;
+				}
+			}
+		}
+	}
+	.empty-input {
+		display: flex;
+		position: relative;
+		flex-direction: column;
+		flex-wrap: nowrap;
+		align-items: flex-start;
+		margin: 20px 0px 0px 0px;
+		width: 800px;
+
+		textarea {
+			width: 95%;
+			font-size: 13px;
+			height: 32px;
+			line-height: 32px;
+			border-radius: 4px 0 0 4px;
+			outline: none;
+			border-color: #d2d7de;
+			background: rgba(243, 244, 246, 1);
+		}
+
+		.el-input-group {
+			width: 100% !important;
+			flex: 1;
+		}
+
+		.el-select {
+			margin-right: 10px;
+		}
+		.web-search-switch-empty {
+			::v-deep .el-switch {
+				transform: scale(1.2);
+			}
+			
+			::v-deep .el-switch__label {
+				font-size: 14px;
+				color: #606266;
+				font-weight: 500;
+			}
+			
+			::v-deep .el-switch__label--left {
+				margin-right: 12px;
+			}
+		}
+		
+		.controls-row-empty {
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			justify-content: flex-start;
+			width: 100%;
+			margin-top: 15px;
+			margin-bottom: 10px;
+			gap: 15px;
+			flex-wrap: wrap;
+			
+			.modern-upload-button,
+			.modern-search-button,
+			.modern-think-button {
+				flex-shrink: 0;
+				min-width: fit-content;
+			}
+		}
+
+		::v-deep .el-textarea__inner {
+			background: rgba(243, 244, 246, 1);
+			resize: none;
+			width: 100% !important;
+		}
+
+		::v-deep .el-button--small,
+		::v-deep .el-button--small:hover,
+		::v-deep .el-button--small:focus {
+			border-radius: 4px;
+			border-color: #d2d7de;
+			background-color: #e5e7eb;
+			color: #888;
+			min-width: 0px;
+			width: 50px;
+			margin-left: 10px;
+			height: 32px;
+		}
+
+		::v-deep .el-select .el-input__suffix {
+			padding: 0px;
+		}
+		.input-area {
+			display: flex;
+			flex-direction: row;
+			margin-top: 5px;
+			padding: 20px;
+			width: 100%;
+			height: 130px;
+			box-sizing: border-box;
+
+			border-radius: 15px;
+			background: rgba(243, 244, 246, 1);
+			border-top: 1px solid rgba(231, 231, 231, 1);
+			
+
+		}
+	}
+	.chatWindow-input {
+		display: flex;
+		position: relative;
+		flex-direction: column;
+		flex-wrap: nowrap;
+		align-items: flex-start;
+		// margin: 5px 0px 0px 0px;
+		width: 100%;
+
+		textarea {
+			width: 95%;
+			font-size: 13px;
+			height: 32px;
+			line-height: 32px;
+			border-radius: 4px 0 0 4px;
+			outline: none;
+			border-color: #d2d7de;
+		}
+
+		.el-input-group {
+			width: 100% !important;
+		}
+
+		.el-select {
+			margin-right: 10px;
+		}
+
+		::v-deep .el-textarea__inner {
+			resize: none;
+		}
+
+		::v-deep .el-button--small,
+		::v-deep .el-button--small:hover,
+		::v-deep .el-button--small:focus {
+			border-radius: 4px;
+			border-color: #d2d7de;
+			background-color: #e5e7eb;
+			color: #888;
+			min-width: 0px;
+			width: 50px;
+			margin-left: 10px;
+			height: 32px;
+		}
+
+		::v-deep .el-select .el-input__suffix {
+			padding: 0px;
+		}
+	}
+
+	.test_button {
+		margin-top: 20px;
+		background-image: linear-gradient(to right, #5fb4f0, #1779fe);
+		border-radius: 4px;
+		color: #ffffff;
+		font-weight: 500;
+		font-size: 16px;
+	}
+
+	.step-item {
+		margin: 20px 40px;
+
+		.upload-item {
+			margin-top: 20px;
+			font-size: 16px;
+
+			span {
+				width: 110px;
+			}
+
+			i {
+				margin-left: 20px;
+				line-height: 28px;
+				font-size: 22px;
+				color: #187bff;
+			}
+
+			::v-deep .el-upload-list {
+				display: flex;
+			}
+		}
+	}
+
+	.task-status {
+		height: 300px;
+		overflow: auto;
+	}
+
+	::v-deep #middleBox {
+		border: none;
+	}
+
+	::v-deep .el-select-dropdown.el-popper {
+		width: 300px;
+	}
+
+	.el-button {
+		flex-shrink: 0;
+	}
+	
+	/* 文件上传进度条样式 */
+	.upload-progress-container {
+		width: 100%;
+		margin-top: 10px;
+		margin-bottom: 10px;
+	}
+	
+	.progress-text {
+		font-size: 14px;
+		color: #606266;
+		margin-bottom: 5px;
+	}
+
+	.input-controls {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 10px;
+	}
+
+	.controls-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-start;
+		width: 100%;
+		margin-top: 15px;
+		margin-bottom: 15px;
+		gap: 15px;
+		flex-wrap: wrap;
+		
+		.modern-upload-button,
+		.modern-search-button,
+		.modern-think-button {
+			flex-shrink: 0;
+			min-width: fit-content;
+		}
+	}
+
+	.web-search-control {
+		display: flex;
+		justify-content: flex-start;
+		width: auto;
+		flex-shrink: 0;
+		
+		::v-deep .el-switch {
+			transform: scale(1.2);
+		}
+		
+		::v-deep .el-switch__label {
+			font-size: 14px;
+			color: #606266;
+			font-weight: 500;
+		}
+		
+		::v-deep .el-switch__label--left {
+			margin-right: 12px;
+		}
+	}
+
+	.input-row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		width: 100%;
+		gap: 10px;
+
+		.el-input {
+			flex: 1;
+		}
+
+		.el-button {
+			flex-shrink: 0;
+		}
+	}
+
+
+}
+
+// 搜索结果面板样式
+.search-results-panel {
+	position: fixed;
+	top: 70px;
+	right: 20px;
+	width: 400px;
+	max-height: calc(100vh - 100px);
+	background: white;
+	border-radius: 8px;
+	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+	z-index: 1000;
+	overflow: hidden;
+	transition: all 0.3s ease;
+
+	&.collapsed {
+		.panel-content {
+			display: none;
+		}
+	}
+
+	.panel-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 12px 16px;
+		background: #f8f9fa;
+		border-bottom: 1px solid #e9ecef;
+
+		.panel-title {
+			display: flex;
+			align-items: center;
+			font-weight: 600;
+			color: #333;
+
+			i {
+				color: #409EFF;
+				margin-right: 8px;
+			}
+
+			.result-count {
+				color: #666;
+				font-weight: normal;
+				margin-left: 4px;
+			}
+		}
+
+		.panel-controls {
+			display: flex;
+			gap: 8px;
+		}
+	}
+
+	.panel-content {
+		max-height: calc(100vh - 200px);
+		overflow-y: auto;
+		padding: 16px;
+	}
+
+	.no-results {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 40px 20px;
+		color: #909399;
+
+		i {
+			font-size: 48px;
+			margin-bottom: 16px;
+		}
+
+		p {
+			font-size: 16px;
+			margin: 0;
+		}
+	}
+
+	.results-list {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	.result-item {
+		background-color: white;
+		border-radius: 8px;
+		padding: 16px;
+		border: 1px solid #e4e7ed;
+		transition: all 0.2s;
+
+		&:hover {
+			box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+			border-color: #c0c4cc;
+		}
+
+		&.first-result {
+			border-left: 4px solid #4285f4;
+		}
+	}
+
+	.result-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		margin-bottom: 8px;
+	}
+
+	.result-title-container {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.result-title {
+		font-size: 16px;
+		color: #333;
+		line-height: 1.3;
+		margin: 0;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		flex: 1;
+		font-weight: 500;
+	}
+
+	.result-type {
+		font-size: 11px;
+		color: white;
+		padding: 2px 6px;
+		border-radius: 3px;
+		font-weight: 500;
+		flex-shrink: 0;
+		line-height: 1.2;
+
+		&.type-pdf {
+			background-color: #ea4335;
+		}
+
+		&.type-doc {
+			background-color: #4285f4;
+		}
+
+		&.type-xls {
+			background-color: #34a853;
+		}
+
+		&.type-ppt {
+			background-color: #fbbc05;
+		}
+
+		&.type-txt {
+			background-color: #34a853;
+		}
+
+		&.type-html {
+			background-color: #80868b;
+		}
+	}
+
+	.result-url {
+		font-size: 12px;
+		color: #006621;
+		display: block;
+		margin: 4px 0 8px;
+		text-decoration: none;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+
+		i {
+			color: #5f6368;
+			margin-right: 4px;
+		}
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
+	.result-content {
+		font-size: 14px;
+		color: #4d5156;
+		margin: 8px 0;
+		line-height: 1.5;
+		word-break: break-word;
+		overflow: hidden;
+		display: -webkit-box;
+		-webkit-line-clamp: 4;
+		line-clamp: 4;
+		-webkit-box-orient: vertical;
+	}
+
+	.result-footer {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		font-size: 12px;
+		color: #70757a;
+		margin-top: 8px;
+
+		.result-date {
+			flex-shrink: 0;
+		}
+
+		.result-actions {
+			display: flex;
+			gap: 8px;
+		}
+	}
+}
+
+// 响应式设计
+@media (max-width: 1200px) {
+	.search-results-panel {
+		width: 350px;
+	}
+}
+
+@media (max-width: 768px) {
+	.search-results-panel {
+		position: fixed;
+		top: 60px;
+		left: 10px;
+		right: 10px;
+		width: auto;
+		max-height: calc(100vh - 80px);
+
+		.result-title {
+			font-size: 14px;
+		}
+
+		.result-content {
+			-webkit-line-clamp: 3;
+			line-clamp: 3;
+		}
+	}
+}
+
+/* Agentic RAG高级选项面板 */
+.agentic-rag-advanced-panel {
+	animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(-10px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* Agentic RAG消息状态指示器 */
+.agentic-rag-thinking::before {
+	content: "🔍 ";
+}
+
+.agentic-rag-completed::before {
+	content: "✅ ";
+}
+
+.agentic-rag-error::before {
+	content: "❌ ";
+}
+</style>
