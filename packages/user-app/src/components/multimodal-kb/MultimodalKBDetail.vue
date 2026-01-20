@@ -50,7 +50,7 @@
         </div>
         <div class="card-data">
           <span class="data-value">{{ stats.text_count }}</span>
-          <span class="data-label">文本块</span>
+          <span class="data-label">文档</span>
         </div>
       </div>
       <div class="overview-card">
